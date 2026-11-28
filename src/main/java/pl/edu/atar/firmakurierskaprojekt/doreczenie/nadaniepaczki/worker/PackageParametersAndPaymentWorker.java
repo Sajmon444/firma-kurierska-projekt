@@ -1,11 +1,11 @@
-package pl.edu.atar.firmakurierskaprojekt.doreczenie.worker;
+package pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.worker;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.annotation.Variable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.service.PackageDispatchService;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.service.PackageDispatchService;
 
 import java.util.Map;
 

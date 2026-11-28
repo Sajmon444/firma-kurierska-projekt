@@ -1,11 +1,11 @@
-package pl.edu.atar.firmakurierskaprojekt.doreczenie.worker;
+package pl.edu.atar.firmakurierskaprojekt.doreczenie.generowanieetykiety.worker;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.annotation.Variable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.service.PackageDispatchService;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.generowanieetykiety.service.LabelGenerationService;
 
 import java.util.Map;
 
@@ -19,7 +19,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class LabelGenerationWorker {
 
-    private final PackageDispatchService packageDispatchService;
+    private final LabelGenerationService labelGenerationService;
 
     /**
      * Wykonuje zadanie {@code generowanie_etykiety}, generując unikalny kod etykiety
@@ -31,7 +31,7 @@ public class LabelGenerationWorker {
     @JobWorker(type = "generowanie_etykiety")
     public Map<String, Object> handleLabelGeneration(@Variable Long packageId) {
         log.info("Uruchomiono worker generowanie_etykiety dla paczki ID: {}.", packageId);
-        String labelCode = packageDispatchService.generateShippingLabel(packageId);
+        String labelCode = labelGenerationService.generateShippingLabel(packageId);
         return Map.of("labelCode", labelCode);
     }
 }

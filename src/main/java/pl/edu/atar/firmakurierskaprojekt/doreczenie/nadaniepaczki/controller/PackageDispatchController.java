@@ -1,4 +1,4 @@
-package pl.edu.atar.firmakurierskaprojekt.doreczenie.controller;
+package pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.util.UriUtils;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.service.PackageDispatchService;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.service.PackageDispatchService;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
