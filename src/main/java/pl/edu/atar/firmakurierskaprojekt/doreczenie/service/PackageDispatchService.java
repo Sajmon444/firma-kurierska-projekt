@@ -31,7 +31,7 @@ public class PackageDispatchService {
     private final UserRepository userRepository;
 
     /**
-     * Uruchamia nową instancję procesu doręczenia przesyłki, zapisuje paczkę w bazie danych
+     * Zapisuje paczkę w bazie danych, uruchamia nową instancję procesu doręczenia przesyłki
      * oraz rejestruje informację o starcie procesu w logach serwera.
      *
      * @param senderLogin    login zalogowanego nadawcy
@@ -66,7 +66,27 @@ public class PackageDispatchService {
     ) {
         String normalizedSender = senderLogin != null ? senderLogin.trim() : "";
 
+        PackageEntity packageEntity = PackageEntity.builder()
+                .senderLogin(normalizedSender)
+                .recipientName(recipientName)
+                .recipientPhone(recipientPhone)
+                .recipientEmail(recipientEmail)
+                .deliveryType(deliveryType)
+                .street(street)
+                .postalCode(postalCode)
+                .city(city)
+                .lockerCode(lockerCode)
+                .lockerCity(lockerCity)
+                .packageSize(packageSize)
+                .weight(weight)
+                .notes(notes)
+                .status("Zarejestrowana")
+                .build();
+
+        packageEntity = packageRepository.save(packageEntity);
+
         Map<String, Object> variables = new HashMap<>();
+        variables.put("packageId", packageEntity.getId());
         variables.put("senderLogin", normalizedSender);
         variables.put("recipientName", recipientName);
         variables.put("recipientPhone", recipientPhone);
@@ -89,29 +109,36 @@ public class PackageDispatchService {
                 .join();
 
         long instanceKey = processInstance.getProcessInstanceKey();
-        log.info("Rozpoczęto proces doręczenia paczki (ID instancji Camunda: {}).", instanceKey);
+        log.info("Rozpoczęto proces doręczenia paczki (ID paczki: {}, ID instancji Camunda: {}).",
+                packageEntity.getId(), instanceKey);
 
-        PackageEntity packageEntity = PackageEntity.builder()
-                .senderLogin(normalizedSender)
-                .recipientName(recipientName)
-                .recipientPhone(recipientPhone)
-                .recipientEmail(recipientEmail)
-                .deliveryType(deliveryType)
-                .street(street)
-                .postalCode(postalCode)
-                .city(city)
-                .lockerCode(lockerCode)
-                .lockerCity(lockerCity)
-                .packageSize(packageSize)
-                .weight(weight)
-                .notes(notes)
-                .processInstanceKey(instanceKey)
-                .status("W trakcie realizacji")
-                .build();
-
+        packageEntity.setProcessInstanceKey(instanceKey);
         packageRepository.save(packageEntity);
 
         return instanceKey;
+    }
+
+    /**
+     * Weryfikuje zapisane parametry paczki i oznacza zlecenie jako opłacone.
+     *
+     * @param packageId identyfikator paczki w bazie danych
+     * @throws IllegalArgumentException gdy paczka nie istnieje lub jej parametry są niepoprawne
+     */
+    public void confirmParametersAndPayment(Long packageId) {
+        if (packageId == null) {
+            throw new IllegalArgumentException("Brak identyfikatora paczki (packageId).");
+        }
+
+        PackageEntity packageEntity = packageRepository.findById(packageId)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono paczki o ID: " + packageId));
+
+        if (packageEntity.getWeight() <= 0 || packageEntity.getDeliveryType() == null || packageEntity.getDeliveryType().isBlank()) {
+            throw new IllegalArgumentException("Niepoprawne parametry paczki o ID: " + packageId);
+        }
+
+        packageEntity.setStatus("Opłacona");
+        packageRepository.save(packageEntity);
+        log.info("Zatwierdzono parametry i opłacono zlecenie dla paczki ID: {}.", packageId);
     }
 
     /**
