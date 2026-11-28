@@ -71,9 +71,10 @@ public class ProdPackagePlacementService implements PackagePlacementService {
                     return false;
                 }
 
-                packageEntity.setStatus("Nadana");
+                packageEntity.setStatus("Umieszczona w punkcie");
                 packageRepository.save(packageEntity);
-                log.info("Potwierdzono umieszczenie paczki ID {} w punkcie. Status zmieniony na 'Nadana'.", packageId);
+                log.info("Potwierdzono umieszczenie paczki ID {} w punkcie. Status zmieniony na 'Umieszczona w punkcie'.",
+                        packageId);
                 return true;
             }
 

@@ -49,9 +49,10 @@ public class DevPackagePlacementService implements PackagePlacementService {
                 packageId, simulatedHours, MAX_PLACEMENT_HOURS);
 
         if (simulatedHours <= MAX_PLACEMENT_HOURS) {
-            packageEntity.setStatus("Nadana");
+            packageEntity.setStatus("Umieszczona w punkcie");
             packageRepository.save(packageEntity);
-            log.info("Paczka ID {} została umieszczona w punkcie w terminie. Status zmieniony na 'Nadana'.", packageId);
+            log.info("Paczka ID {} została umieszczona w punkcie w terminie. Status zmieniony na 'Umieszczona w punkcie'.",
+                    packageId);
             return true;
         }
 
