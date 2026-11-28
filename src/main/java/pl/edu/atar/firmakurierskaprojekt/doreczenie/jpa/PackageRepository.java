@@ -28,4 +28,12 @@ public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
      * @return lista paczek oczekujących wysłanych przez innych użytkowników
      */
     List<PackageEntity> findByRecipientPhoneAndSenderLoginNotOrderByIdDesc(String recipientPhone, String senderLogin);
+
+    /**
+     * Sprawdza, czy w bazie danych istnieje już paczka o podanym kodzie etykiety przewozowej.
+     *
+     * @param labelCode kod etykiety przewozowej
+     * @return {@code true}, jeśli kod jest już zajęty, w przeciwnym razie {@code false}
+     */
+    boolean existsByLabelCode(String labelCode);
 }

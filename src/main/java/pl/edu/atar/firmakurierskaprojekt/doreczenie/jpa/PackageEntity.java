@@ -64,6 +64,9 @@ public class PackageEntity {
 
     private Long processInstanceKey;
 
+    @Column(unique = true)
+    private String labelCode;
+
     @Column(nullable = false)
     private String status;
 }

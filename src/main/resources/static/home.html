@@ -125,7 +125,12 @@
                     ? 'Paczkomat: ' + (pkg.lockerCode || '') + ', ' + (pkg.lockerCity || '')
                     : 'Adres: ' + (pkg.street || '') + ', ' + (pkg.postalCode || '') + ' ' + (pkg.city || '');
 
+                const labelInfo = pkg.labelCode
+                    ? '<strong>Etykieta:</strong> ' + escapeHtml(pkg.labelCode) + '<br>'
+                    : '';
+
                 item.innerHTML =
+                    labelInfo +
                     '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
                     '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
                     '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +
