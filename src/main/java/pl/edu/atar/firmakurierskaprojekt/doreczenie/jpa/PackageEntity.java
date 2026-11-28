@@ -76,6 +76,8 @@ public class PackageEntity {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    private Instant placedAt;
+
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {

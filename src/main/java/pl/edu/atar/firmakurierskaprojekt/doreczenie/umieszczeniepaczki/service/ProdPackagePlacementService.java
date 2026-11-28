@@ -72,6 +72,7 @@ public class ProdPackagePlacementService implements PackagePlacementService {
                 }
 
                 packageEntity.setStatus("Umieszczona w punkcie");
+                packageEntity.setPlacedAt(Instant.now());
                 packageRepository.save(packageEntity);
                 log.info("Potwierdzono umieszczenie paczki ID {} w punkcie. Status zmieniony na 'Umieszczona w punkcie'.",
                         packageId);

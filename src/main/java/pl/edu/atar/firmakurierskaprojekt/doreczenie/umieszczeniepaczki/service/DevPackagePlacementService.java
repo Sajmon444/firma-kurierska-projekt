@@ -8,6 +8,7 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 
 /**
  * Symuluje proces umieszczenia paczki w punkcie nadania w profilu deweloperskim ({@code dev}),
@@ -50,6 +51,7 @@ public class DevPackagePlacementService implements PackagePlacementService {
 
         if (simulatedHours <= MAX_PLACEMENT_HOURS) {
             packageEntity.setStatus("Umieszczona w punkcie");
+            packageEntity.setPlacedAt(packageEntity.getCreatedAt().plusSeconds(simulatedHours * 3600L));
             packageRepository.save(packageEntity);
             log.info("Paczka ID {} została umieszczona w punkcie w terminie. Status zmieniony na 'Umieszczona w punkcie'.",
                     packageId);
