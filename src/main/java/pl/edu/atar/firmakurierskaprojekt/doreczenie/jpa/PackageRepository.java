@@ -20,10 +20,12 @@ public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
     List<PackageEntity> findBySenderLoginOrderByIdDesc(String senderLogin);
 
     /**
-     * Pobiera listę paczek przypisanych do podanego numeru telefonu odbiorcy, posortowaną od najnowszych.
+     * Pobiera listę paczek przypisanych do podanego numeru telefonu odbiorcy,
+     * z wykluczeniem paczek nadanych przez tego samego użytkownika, posortowaną od najnowszych.
      *
      * @param recipientPhone numer telefonu odbiorcy
-     * @return lista paczek oczekujących dla danego numeru telefonu
+     * @param senderLogin    login użytkownika, którego własne paczki mają zostać pominięte
+     * @return lista paczek oczekujących wysłanych przez innych użytkowników
      */
-    List<PackageEntity> findByRecipientPhoneOrderByIdDesc(String recipientPhone);
+    List<PackageEntity> findByRecipientPhoneAndSenderLoginNotOrderByIdDesc(String recipientPhone, String senderLogin);
 }

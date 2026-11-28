@@ -166,7 +166,8 @@ public class PackageDispatchService {
             return Collections.emptyList();
         }
         return userRepository.findByLogin(login.trim())
-                .map(user -> packageRepository.findByRecipientPhoneOrderByIdDesc(user.getPhone()))
+                .map(user -> packageRepository.findByRecipientPhoneAndSenderLoginNotOrderByIdDesc(
+                        user.getPhone(), user.getLogin()))
                 .orElse(Collections.emptyList());
     }
 }
