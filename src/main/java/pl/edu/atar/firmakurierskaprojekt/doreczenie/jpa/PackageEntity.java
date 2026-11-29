@@ -70,6 +70,8 @@ public class PackageEntity {
     @Column(unique = true)
     private String labelCode;
 
+    private String route;
+
     @Column(nullable = false)
     private String status;
 

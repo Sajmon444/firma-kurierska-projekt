@@ -129,8 +129,13 @@
                     ? '<strong>Etykieta:</strong> ' + escapeHtml(pkg.labelCode) + '<br>'
                     : '';
 
+                const routeInfo = pkg.route
+                    ? '<strong>Trasa:</strong> ' + escapeHtml(pkg.route) + '<br>'
+                    : '';
+
                 item.innerHTML =
                     labelInfo +
+                    routeInfo +
                     '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
                     '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
                     '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +
