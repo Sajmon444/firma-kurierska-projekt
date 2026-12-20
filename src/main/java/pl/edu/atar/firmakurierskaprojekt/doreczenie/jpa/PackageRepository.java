@@ -38,6 +38,14 @@ public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
     boolean existsByLabelCode(String labelCode);
 
     /**
+     * Sprawdza, czy w bazie danych istnieje już paczka o podanym kodzie odbioru.
+     *
+     * @param pickupCode kod odbioru paczki z automatu paczkowego
+     * @return {@code true}, jeśli kod jest już zajęty, w przeciwnym razie {@code false}
+     */
+    boolean existsByPickupCode(String pickupCode);
+
+    /**
      * Pobiera listę paczek przypisanych do wskazanego kuriera, posortowaną rosnąco
      * według podobszaru oraz identyfikatora paczki.
      *

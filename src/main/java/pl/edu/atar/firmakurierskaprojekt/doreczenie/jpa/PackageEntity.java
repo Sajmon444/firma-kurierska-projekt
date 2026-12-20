@@ -70,11 +70,16 @@ public class PackageEntity {
     @Column(unique = true)
     private String labelCode;
 
+    @Column(unique = true)
+    private String pickupCode;
+
     private String region;
 
     private String route;
 
     private String assignedCourier;
+
+    private String deliveredByCourier;
 
     private String subArea;
 
@@ -87,6 +92,8 @@ public class PackageEntity {
     private Instant createdAt;
 
     private Instant placedAt;
+
+    private Instant deliveredAt;
 
     @PrePersist
     protected void onCreate() {

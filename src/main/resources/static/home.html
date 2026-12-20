@@ -141,11 +141,16 @@
                     ? '<strong>Kurier:</strong> ' + escapeHtml(pkg.assignedCourier) + ' (' + escapeHtml(pkg.subArea || '') + ', kol. ' + (pkg.deliveryOrder || '-') + ')<br>'
                     : '';
 
+                const pickupCodeInfo = pkg.pickupCode
+                    ? '<strong>Kod odbioru:</strong> ' + escapeHtml(pkg.pickupCode) + '<br>'
+                    : '';
+
                 item.innerHTML =
                     labelInfo +
                     regionInfo +
                     routeInfo +
                     courierInfo +
+                    pickupCodeInfo +
                     '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
                     '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
                     '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +
