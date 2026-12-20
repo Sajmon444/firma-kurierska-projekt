@@ -18,10 +18,10 @@ public class ProdRouteScanningService implements RouteScanningService {
      * Pozostaje pusta w profilu produkcyjnym i nie wykonuje żadnych operacji.
      *
      * @param packageId identyfikator paczki w bazie danych
-     * @return pusty ciąg tekstowy opakowany w {@link Optional}
+     * @return pusty wynik przydziału trasy opakowany w {@link Optional}
      */
     @Override
-    public Optional<String> scanAndAssignRoute(Long packageId) {
-        return Optional.of("");
+    public Optional<RouteAssignment> scanAndAssignRoute(Long packageId) {
+        return Optional.of(new RouteAssignment("", ""));
     }
 }

@@ -7,6 +7,7 @@ import io.camunda.client.api.response.ActivatedJob;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.skanowanietrasy.service.RouteAssignment;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.skanowanietrasy.service.RouteScanningService;
 
 import java.util.Map;
@@ -27,8 +28,8 @@ public class RouteScanningWorker {
 
     /**
      * Wykonuje zadanie {@code skanowanie_i_wyznaczanie_trasy}, weryfikując uprzedni odbiór paczki
-     * przez kuriera oraz przypisując trasę w sortowni. W razie przekroczenia terminu odbioru
-     * anuluje instancję procesu w silniku Camunda 8.
+     * przez kuriera oraz przypisując region logistyczny i trasę w sortowni. W razie przekroczenia
+     * terminu odbioru anuluje instancję procesu w silniku Camunda 8.
      *
      * @param job       aktywne zadanie pobrane z silnika Camunda
      * @param packageId identyfikator paczki przekazany w zmiennych procesu
@@ -37,9 +38,9 @@ public class RouteScanningWorker {
     @JobWorker(type = "skanowanie_i_wyznaczanie_trasy")
     public Map<String, Object> handleRouteScanning(ActivatedJob job, @Variable Long packageId) {
         log.info("Uruchomiono worker skanowanie_i_wyznaczanie_trasy dla paczki ID: {}.", packageId);
-        Optional<String> assignedRoute = routeScanningService.scanAndAssignRoute(packageId);
+        Optional<RouteAssignment> assignment = routeScanningService.scanAndAssignRoute(packageId);
 
-        if (assignedRoute.isEmpty()) {
+        if (assignment.isEmpty()) {
             long instanceKey = job.getProcessInstanceKey();
             camundaClient.newCancelInstanceCommand(instanceKey).send().join();
             log.info("Anulowano instancję procesu Camunda (ID: {}) z powodu braku odbioru paczki przez kuriera w terminie.",
@@ -49,7 +50,8 @@ public class RouteScanningWorker {
 
         return Map.of(
                 "pickedUp", true,
-                "route", assignedRoute.get()
+                "region", assignment.get().region(),
+                "route", assignment.get().route()
         );
     }
 }
