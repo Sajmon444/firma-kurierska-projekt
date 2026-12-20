@@ -1,6 +1,7 @@
 package pl.edu.atar.firmakurierskaprojekt;
 
 import io.camunda.client.CamundaClient;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -10,6 +11,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  *
  * @author Szymon Pawełczyk
  */
+@Tag("dev")
 @SpringBootTest(properties = "camunda.client.enabled=false")
 class FirmaKurierskaProjektApplicationTests {
 
