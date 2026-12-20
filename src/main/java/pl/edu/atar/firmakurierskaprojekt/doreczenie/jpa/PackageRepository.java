@@ -36,4 +36,13 @@ public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
      * @return {@code true}, jeśli kod jest już zajęty, w przeciwnym razie {@code false}
      */
     boolean existsByLabelCode(String labelCode);
+
+    /**
+     * Pobiera listę paczek przypisanych do wskazanego kuriera, posortowaną rosnąco
+     * według podobszaru oraz identyfikatora paczki.
+     *
+     * @param assignedCourier nazwa lub identyfikator przypisanego kuriera
+     * @return posortowana lista paczek przypisanych do kuriera
+     */
+    List<PackageEntity> findByAssignedCourierOrderBySubAreaAscIdAsc(String assignedCourier);
 }

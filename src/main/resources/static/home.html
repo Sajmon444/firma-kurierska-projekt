@@ -137,10 +137,15 @@
                     ? '<strong>Trasa:</strong> ' + escapeHtml(pkg.route) + '<br>'
                     : '';
 
+                const courierInfo = pkg.assignedCourier
+                    ? '<strong>Kurier:</strong> ' + escapeHtml(pkg.assignedCourier) + ' (' + escapeHtml(pkg.subArea || '') + ', kol. ' + (pkg.deliveryOrder || '-') + ')<br>'
+                    : '';
+
                 item.innerHTML =
                     labelInfo +
                     regionInfo +
                     routeInfo +
+                    courierInfo +
                     '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
                     '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
                     '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +

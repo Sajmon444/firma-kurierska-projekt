@@ -74,6 +74,12 @@ public class PackageEntity {
 
     private String route;
 
+    private String assignedCourier;
+
+    private String subArea;
+
+    private Integer deliveryOrder;
+
     @Column(nullable = false)
     private String status;
 
