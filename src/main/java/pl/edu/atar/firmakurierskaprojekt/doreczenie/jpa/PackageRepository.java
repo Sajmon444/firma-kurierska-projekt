@@ -3,6 +3,7 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Zapewnia dostęp do operacji bazodanowych na encji {@link PackageEntity}.
@@ -10,6 +11,14 @@ import java.util.List;
  * @author Szymon Pawełczyk
  */
 public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
+
+    /**
+     * Wyszukuje paczkę na podstawie identyfikatora instancji procesu w silniku Camunda.
+     *
+     * @param processInstanceKey identyfikator instancji procesu Camunda
+     * @return obiekt {@link Optional} zawierający paczkę, jeśli została znaleziona
+     */
+    Optional<PackageEntity> findByProcessInstanceKey(Long processInstanceKey);
 
     /**
      * Pobiera listę paczek nadanych przez wskazanego użytkownika, posortowaną od najnowszych.
