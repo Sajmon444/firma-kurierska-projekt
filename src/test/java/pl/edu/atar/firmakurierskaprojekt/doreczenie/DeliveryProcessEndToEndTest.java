@@ -14,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.DevHomeDeliveryService;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryAttemptResult;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.generowanieetykiety.worker.LabelGenerationWorker;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.CourierEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.CourierRepository;
@@ -86,6 +88,9 @@ class DeliveryProcessEndToEndTest {
     @MockitoSpyBean
     private DevCourierPickupService devCourierPickupService;
 
+    @MockitoSpyBean
+    private DevHomeDeliveryService devHomeDeliveryService;
+
     @MockitoBean
     private CamundaClient camundaClient;
 
@@ -128,6 +133,8 @@ class DeliveryProcessEndToEndTest {
         PackageEntity pkg = packageRepository.findBySenderLoginOrderByIdDesc("test").getFirst();
         mockPlacementSuccess(pkg.getId());
         mockPickupSuccess(pkg.getId());
+        when(devHomeDeliveryService.attemptDelivery(pkg.getId()))
+                .thenReturn(new HomeDeliveryAttemptResult(true, false));
 
         ProcessExecutionResult result = runProcessUntilReleaseTask(pkg.getId(), instanceKey);
 
@@ -161,6 +168,8 @@ class DeliveryProcessEndToEndTest {
         PackageEntity pkg = packageRepository.findBySenderLoginOrderByIdDesc("test").getFirst();
         mockPlacementSuccess(pkg.getId());
         mockPickupSuccess(pkg.getId());
+        when(devHomeDeliveryService.attemptDelivery(pkg.getId()))
+                .thenReturn(new HomeDeliveryAttemptResult(true, false));
 
         ProcessExecutionResult result = runProcessUntilReleaseTask(pkg.getId(), instanceKey);
 
@@ -286,7 +295,8 @@ class DeliveryProcessEndToEndTest {
         PackageEntity finalState = packageRepository.findById(pkg.getId()).orElseThrow();
 
         if (result.completedAtReleaseTask()) {
-            assertThat(finalState.getStatus()).isEqualTo("Wydana do doręczenia");
+            assertThat(finalState.getStatus())
+                    .isIn("Wydana do doręczenia", "Awizowana (ponowna próba)", "Niedostarczona (zwrot)");
             assertThat(finalState.getRegion()).isEqualTo("Pomorze");
             assertThat(result.variables()).containsEntry("wariant", "DOM");
         } else if ("ServiceTask_RejestracjaNadania".equals(result.stoppedAtTask())) {

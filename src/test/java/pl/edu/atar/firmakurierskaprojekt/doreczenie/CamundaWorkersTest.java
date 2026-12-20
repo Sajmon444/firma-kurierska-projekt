@@ -166,4 +166,19 @@ class CamundaWorkersTest {
                 .containsEntry("obecny", true)
                 .containsEntry("ponowic", false);
     }
+
+    @Test
+    void deliveryConfirmationWorkerShouldReturnConfirmedStatus() {
+        pl.edu.atar.firmakurierskaprojekt.doreczenie.potwierdzeniedoreczenia.service.DeliveryConfirmationService service =
+                mock(pl.edu.atar.firmakurierskaprojekt.doreczenie.potwierdzeniedoreczenia.service.DeliveryConfirmationService.class);
+        pl.edu.atar.firmakurierskaprojekt.doreczenie.potwierdzeniedoreczenia.worker.DeliveryConfirmationWorker worker =
+                new pl.edu.atar.firmakurierskaprojekt.doreczenie.potwierdzeniedoreczenia.worker.DeliveryConfirmationWorker(service);
+
+        Map<String, Object> result = worker.handleDeliveryConfirmation(10L);
+
+        verify(service).sendDeliveryConfirmation(10L);
+        assertThat(result)
+                .containsEntry("deliveryConfirmed", true)
+                .containsEntry("status", "Odebrana");
+    }
 }
