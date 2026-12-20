@@ -5,8 +5,11 @@ import io.camunda.client.annotation.Variable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryAttemptResult;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryService;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zmianastatusuwydana.service.ReleaseStatusService;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -20,10 +23,12 @@ import java.util.Map;
 public class ReleaseStatusWorker {
 
     private final ReleaseStatusService releaseStatusService;
+    private final HomeDeliveryService homeDeliveryService;
 
     /**
      * Wykonuje zadanie {@code zmiana_statusu_wydana}, aktualizując status paczki w bazie danych
-     * oraz przekazując zmienną {@code wariant} do bramki decyzyjnej procesu.
+     * oraz przekazując zmienną {@code wariant} (a dla wariantu {@code DOM} także wynik próby doręczenia)
+     * do bramek decyzyjnych procesu.
      *
      * @param packageId identyfikator paczki przekazany w zmiennych procesu
      * @return mapa zmiennych wyjściowych zawierająca status oraz wariant doręczenia
@@ -33,9 +38,16 @@ public class ReleaseStatusWorker {
         log.info("Uruchomiono worker zmiana_statusu_wydana dla paczki ID: {}.", packageId);
         String wariant = releaseStatusService.markAsOutForDelivery(packageId);
 
-        return Map.of(
-                "status", "Wydana do doręczenia",
-                "wariant", wariant
-        );
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("status", "Wydana do doręczenia");
+        variables.put("wariant", wariant);
+
+        if ("DOM".equals(wariant)) {
+            HomeDeliveryAttemptResult attemptResult = homeDeliveryService.attemptDelivery(packageId);
+            variables.put("obecny", attemptResult.obecny());
+            variables.put("ponowic", attemptResult.ponowic());
+        }
+
+        return variables;
     }
 }

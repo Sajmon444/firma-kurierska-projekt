@@ -85,6 +85,8 @@ public class PackageEntity {
 
     private Integer deliveryOrder;
 
+    private Integer deliveryAttempts;
+
     @Column(nullable = false)
     private String status;
 

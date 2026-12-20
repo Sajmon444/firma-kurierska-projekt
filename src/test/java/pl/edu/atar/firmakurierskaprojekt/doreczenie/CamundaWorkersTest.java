@@ -151,13 +151,19 @@ class CamundaWorkersTest {
     @Test
     void releaseStatusWorkerShouldReturnStatusAndVariant() {
         ReleaseStatusService service = mock(ReleaseStatusService.class);
+        pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryService homeDeliveryService =
+                mock(pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryService.class);
         when(service.markAsOutForDelivery(10L)).thenReturn("DOM");
-        ReleaseStatusWorker worker = new ReleaseStatusWorker(service);
+        when(homeDeliveryService.attemptDelivery(10L))
+                .thenReturn(new pl.edu.atar.firmakurierskaprojekt.doreczenie.doreczaniedodomu.service.HomeDeliveryAttemptResult(true, false));
+        ReleaseStatusWorker worker = new ReleaseStatusWorker(service, homeDeliveryService);
 
         Map<String, Object> result = worker.handleStatusRelease(10L);
 
         assertThat(result)
                 .containsEntry("status", "Wydana do doręczenia")
-                .containsEntry("wariant", "DOM");
+                .containsEntry("wariant", "DOM")
+                .containsEntry("obecny", true)
+                .containsEntry("ponowic", false);
     }
 }
