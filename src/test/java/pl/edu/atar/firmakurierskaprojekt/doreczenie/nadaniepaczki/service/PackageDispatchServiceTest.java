@@ -98,9 +98,9 @@ class PackageDispatchServiceTest {
                 .containsEntry("weight", 2.5);
 
         ArgumentCaptor<PackageEntity> pkgCaptor = ArgumentCaptor.forClass(PackageEntity.class);
-        verify(packageRepository, times(2)).save(pkgCaptor.capture());
-        assertThat(pkgCaptor.getValue().getProcessInstanceKey()).isEqualTo(987654L);
+        verify(packageRepository).save(pkgCaptor.capture());
         assertThat(pkgCaptor.getValue().getStatus()).isEqualTo("Zarejestrowana");
+        verify(packageRepository).updateProcessInstanceKey(42L, 987654L);
     }
 
     @Test

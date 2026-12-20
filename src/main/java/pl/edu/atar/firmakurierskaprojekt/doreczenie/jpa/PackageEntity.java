@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
@@ -21,6 +22,7 @@ import java.time.Instant;
  * @author Szymon Pawełczyk
  */
 @Entity
+@DynamicUpdate
 @Table(name = "packages")
 @Getter
 @Setter
@@ -65,6 +67,7 @@ public class PackageEntity {
 
     private String notes;
 
+    @Column(updatable = false)
     private Long processInstanceKey;
 
     @Column(unique = true)

@@ -45,7 +45,7 @@ public class DevRouteOptimizationService implements RouteOptimizationService {
      * @throws IllegalStateException    gdy wszyscy kurierzy w regionie osiągnęli limit pojemności
      */
     @Override
-    public RouteOptimizationResult optimizeAndAssignCourier(Long packageId) {
+    public synchronized RouteOptimizationResult optimizeAndAssignCourier(Long packageId) {
         warehouseUnloadingService.unloadAndRegisterInWarehouse(packageId);
 
         PackageEntity packageEntity = packageRepository.findById(packageId)

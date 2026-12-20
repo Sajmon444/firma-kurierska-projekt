@@ -112,4 +112,26 @@ class RepositoriesIntegrationTest {
         assertThat(userRepository.existsByLogin("repo_user")).isTrue();
         assertThat(userRepository.findByLogin("repo_user")).isPresent();
     }
+
+    @Test
+    void shouldUpdateOnlyProcessInstanceKeyWithoutOverwritingStatusOrLabelCode() {
+        PackageEntity saved = packageRepository.save(PackageEntity.builder()
+                .senderLogin("alice")
+                .recipientName("Bob")
+                .recipientPhone("111222333")
+                .deliveryType("HOME")
+                .packageSize("M")
+                .weight(1.5)
+                .status("Wydana do doręczenia")
+                .labelCode("123456789012")
+                .build());
+
+        int updatedRows = packageRepository.updateProcessInstanceKey(saved.getId(), 555666777L);
+
+        assertThat(updatedRows).isEqualTo(1);
+        PackageEntity reloaded = packageRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getProcessInstanceKey()).isEqualTo(555666777L);
+        assertThat(reloaded.getStatus()).isEqualTo("Wydana do doręczenia");
+        assertThat(reloaded.getLabelCode()).isEqualTo("123456789012");
+    }
 }

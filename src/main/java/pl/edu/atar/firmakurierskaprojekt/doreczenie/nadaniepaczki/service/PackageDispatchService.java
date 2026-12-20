@@ -112,8 +112,7 @@ public class PackageDispatchService {
         log.info("Rozpoczęto proces doręczenia paczki (ID paczki: {}, ID instancji Camunda: {}).",
                 packageEntity.getId(), instanceKey);
 
-        packageEntity.setProcessInstanceKey(instanceKey);
-        packageRepository.save(packageEntity);
+        packageRepository.updateProcessInstanceKey(packageEntity.getId(), instanceKey);
 
         return instanceKey;
     }

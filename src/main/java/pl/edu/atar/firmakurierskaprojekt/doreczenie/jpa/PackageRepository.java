@@ -1,6 +1,10 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -45,4 +49,17 @@ public interface PackageRepository extends JpaRepository<PackageEntity, Long> {
      * @return posortowana lista paczek przypisanych do kuriera
      */
     List<PackageEntity> findByAssignedCourierOrderBySubAreaAscIdAsc(String assignedCourier);
+
+    /**
+     * Atomowo aktualizuje wyłącznie identyfikator instancji procesu Camunda dla wskazanej paczki,
+     * bez nadpisywania pozostałych pól modyfikowanych współbieżnie przez workery.
+     *
+     * @param id                 identyfikator paczki w bazie danych
+     * @param processInstanceKey identyfikator instancji procesu w Camundzie
+     * @return liczba zaktualizowanych wierszy
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE PackageEntity p SET p.processInstanceKey = :processInstanceKey WHERE p.id = :id")
+    int updateProcessInstanceKey(@Param("id") Long id, @Param("processInstanceKey") Long processInstanceKey);
 }
