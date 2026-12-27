@@ -1,18 +1,23 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.odbiorpaczki.service;
 
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
 /**
- * Definiuje kontrakt obsługi odbioru paczki z punktu przez kuriera i transportu do sortowni.
- *
  * @author Szymon Pawełczyk
  */
 public interface CourierPickupService {
 
-    /**
-     * Weryfikuje, czy paczka została odebrana przez kuriera do końca następnego dnia
-     * od momentu umieszczenia jej w punkcie nadania.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     * @return {@code true}, jeśli paczka została odebrana w terminie, lub {@code false}, jeśli termin został przekroczony
-     */
     boolean pickupPackage(Long packageId);
+
+    static Instant calculatePickupDeadline(Instant placedAt, ZoneId zoneId) {
+        return ZonedDateTime.ofInstant(placedAt, zoneId)
+                .toLocalDate()
+                .plusDays(1)
+                .atTime(LocalTime.MAX)
+                .atZone(zoneId)
+                .toInstant();
+    }
 }

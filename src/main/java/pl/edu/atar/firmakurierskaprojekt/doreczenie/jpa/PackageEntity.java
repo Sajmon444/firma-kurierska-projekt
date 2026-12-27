@@ -2,6 +2,8 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -17,8 +19,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
- * Reprezentuje encję paczki nadanej w procesie doręczenia.
- *
  * @author Szymon Pawełczyk
  */
 @Entity
@@ -46,8 +46,9 @@ public class PackageEntity {
 
     private String recipientEmail;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String deliveryType;
+    private DeliveryType deliveryType;
 
     private String street;
 
@@ -59,8 +60,9 @@ public class PackageEntity {
 
     private String lockerCity;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String packageSize;
+    private PackageSize packageSize;
 
     @Column(nullable = false)
     private double weight;
@@ -83,8 +85,15 @@ public class PackageEntity {
 
     private Integer deliveryOrder;
 
+    private String pickupCode;
+
+    @Builder.Default
     @Column(nullable = false)
-    private String status;
+    private int deliveryAttempts = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PackageStatus status;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

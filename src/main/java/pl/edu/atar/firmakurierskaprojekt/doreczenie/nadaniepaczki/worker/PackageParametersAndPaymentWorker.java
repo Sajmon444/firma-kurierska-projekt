@@ -2,6 +2,7 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.worker;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.annotation.Variable;
+import io.camunda.client.exception.CamundaError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -10,8 +11,6 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.service.Packag
 import java.util.Map;
 
 /**
- * Obsługuje zadanie serwisowe wprowadzenia parametrów i opłacenia zlecenia w procesie doręczenia.
- *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -19,19 +18,23 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PackageParametersAndPaymentWorker {
 
+    public static final String ERR_NIEPOPRAWNE_PARAMETRY = "NIEPOPRAWNE_PARAMETRY";
+
     private final PackageDispatchService packageDispatchService;
 
-    /**
-     * Wykonuje zadanie {@code wprowadzenie_parametrow_i_oplacenie}, zatwierdzając parametry paczki
-     * oraz oznaczając zlecenie jako opłacone.
-     *
-     * @param packageId identyfikator paczki przekazany w zmiennych procesu
-     * @return mapa zmiennych wyjściowych przekazywana do silnika Camunda
-     */
-    @JobWorker(type = "wprowadzenie_parametrow_i_oplacenie")
+    @JobWorker(
+            type = "wprowadzenie_parametrow_i_oplacenie",
+            fetchVariables = {"packageId"},
+            timeout = 30_000L,
+            retryBackoff = 5_000L
+    )
     public Map<String, Object> handleParametersAndPayment(@Variable Long packageId) {
         log.info("Uruchomiono worker wprowadzenie_parametrow_i_oplacenie dla paczki ID: {}.", packageId);
-        packageDispatchService.confirmParametersAndPayment(packageId);
-        return Map.of("paid", true);
+        try {
+            packageDispatchService.confirmParametersAndPayment(packageId);
+            return Map.of("paid", true);
+        } catch (IllegalArgumentException ex) {
+            throw CamundaError.bpmnError(ERR_NIEPOPRAWNE_PARAMETRY, ex.getMessage(), Map.of("paid", false), ex);
+        }
     }
 }

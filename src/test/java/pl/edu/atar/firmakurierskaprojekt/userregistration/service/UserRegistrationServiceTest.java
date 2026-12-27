@@ -1,12 +1,15 @@
 package pl.edu.atar.firmakurierskaprojekt.userregistration.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 
@@ -17,6 +20,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * @author Szymon Pawełczyk
+ */
 @Tag("common")
 @ExtendWith(MockitoExtension.class)
 class UserRegistrationServiceTest {
@@ -24,59 +30,78 @@ class UserRegistrationServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
     private UserRegistrationService userRegistrationService;
 
-    @Test
-    void shouldRegisterUserWithTrimmedFields() {
-        when(userRepository.existsByLogin("janek")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+    @BeforeEach
+    void setUp() {
+        userRegistrationService = new UserRegistrationService(userRepository, passwordEncoder);
+    }
 
-        User saved = userRegistrationService.registerUser("  janek  ", " 500600700 ", "haslo123", "haslo123");
+    @Test
+    void shouldRegisterUserWithNormalizedPhoneAndEncodedPassword() {
+        when(userRepository.existsByLogin("janek")).thenReturn(false);
+        when(userRepository.existsByPhone("500600700")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        User saved = userRegistrationService.registerUser("  janek  ", " +48 500-600-700 ", "haslo123", "haslo123");
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
+        verify(userRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getLogin()).isEqualTo("janek");
         assertThat(captor.getValue().getPhone()).isEqualTo("500600700");
-        assertThat(captor.getValue().getPassword()).isEqualTo("haslo123");
+        assertThat(captor.getValue().getPassword()).isNotEqualTo("haslo123");
+        assertThat(passwordEncoder.matches("haslo123", captor.getValue().getPassword())).isTrue();
         assertThat(saved.getLogin()).isEqualTo("janek");
     }
 
     @Test
-    void shouldThrowWhenLoginIsBlank() {
-        assertThatThrownBy(() -> userRegistrationService.registerUser("   ", "500600700", "pass", "pass"))
+    void shouldRejectBlankOrShortLoginInvalidPhoneAndEmptyOrMismatchedPasswords() {
+        assertThatThrownBy(() -> userRegistrationService.registerUser("   ", "500600700", "haslo123", "haslo123"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Login jest wymagany.");
 
-        verify(userRepository, never()).save(any());
-    }
+        assertThatThrownBy(() -> userRegistrationService.registerUser("ab", "500600700", "haslo123", "haslo123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Login musi mieć co najmniej 3 znaki.");
 
-    @Test
-    void shouldThrowWhenPhoneIsBlank() {
-        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", null, "pass", "pass"))
+        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", null, "haslo123", "haslo123"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Numer telefonu jest wymagany.");
 
-        verify(userRepository, never()).save(any());
-    }
+        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "12345", "haslo123", "haslo123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("9 cyfr");
 
-    @Test
-    void shouldThrowWhenPasswordsDoNotMatch() {
-        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "500600700", "pass1", "pass2"))
+        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "500600700", "haslo1", "haslo2"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Hasła nie są takie same.");
 
-        verify(userRepository, never()).save(any());
+        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "500600700", "", ""))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Hasło musi mieć co najmniej 6 znaków.");
+
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
-    void shouldThrowWhenLoginAlreadyExists() {
+    void shouldRejectDuplicateLoginPhoneAndConcurrentConstraintViolation() {
         when(userRepository.existsByLogin("janek")).thenReturn(true);
-
-        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "500600700", "pass", "pass"))
+        assertThatThrownBy(() -> userRegistrationService.registerUser("janek", "500600700", "haslo123", "haslo123"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Użytkownik o takim loginie już istnieje.");
 
-        verify(userRepository, never()).save(any());
+        when(userRepository.existsByLogin("anna")).thenReturn(false);
+        when(userRepository.existsByPhone("500600700")).thenReturn(true);
+        assertThatThrownBy(() -> userRegistrationService.registerUser("anna", "500600700", "haslo123", "haslo123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Użytkownik z takim numerem telefonu już istnieje.");
+
+        when(userRepository.existsByPhone("500600701")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
+        assertThatThrownBy(() -> userRegistrationService.registerUser("anna", "500600701", "haslo123", "haslo123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("już istnieje");
     }
 }

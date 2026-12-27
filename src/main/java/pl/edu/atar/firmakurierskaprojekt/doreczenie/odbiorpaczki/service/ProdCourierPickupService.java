@@ -4,18 +4,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.AwaitingConfirmationException;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.util.Scanner;
 
 /**
- * Realizuje ręczną weryfikację odbioru paczki z punktu przez kuriera w profilu produkcyjnym ({@code prod}),
- * odmierzając rzeczywisty czas do końca następnego dnia i pytając w terminalu o potwierdzenie.
+ * Nieblokująca weryfikacja odbioru paczki z punktu przez kuriera w profilu produkcyjnym (prod).
  *
  * @author Szymon Pawełczyk
  */
@@ -26,74 +25,36 @@ import java.util.Scanner;
 public class ProdCourierPickupService implements CourierPickupService {
 
     private final PackageRepository packageRepository;
+    private final Clock clock;
 
-    /**
-     * Pyta w terminalu o odbiór paczki przez kuriera (y/n) aż do potwierdzenia
-     * lub przekroczenia rzeczywistego limitu do końca następnego dnia od umieszczenia paczki.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     * @return {@code true}, jeśli potwierdzono odbiór w terminie, w przeciwnym razie {@code false}
-     * @throws IllegalArgumentException gdy paczka o podanym identyfikatorze nie istnieje
-     */
     @Override
+    @Transactional
     public boolean pickupPackage(Long packageId) {
-        if (packageId == null) {
-            throw new IllegalArgumentException("Brak identyfikatora paczki (packageId).");
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getStatus() == PackageStatus.PICKED_UP) {
+            return true;
+        }
+        if (packageEntity.getStatus() == PackageStatus.PICKUP_EXPIRED) {
+            return false;
         }
 
-        PackageEntity packageEntity = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono paczki o ID: " + packageId));
-
+        Instant now = Instant.now(clock);
         Instant placedAt = packageEntity.getPlacedAt() != null
                 ? packageEntity.getPlacedAt()
-                : packageEntity.getCreatedAt();
+                : (packageEntity.getCreatedAt() != null ? packageEntity.getCreatedAt() : now);
 
-        Instant deadline = ZonedDateTime.ofInstant(placedAt, ZoneId.systemDefault())
-                .toLocalDate()
-                .plusDays(1)
-                .atTime(LocalTime.MAX)
-                .atZone(ZoneId.systemDefault())
-                .toInstant();
+        Instant deadline = CourierPickupService.calculatePickupDeadline(placedAt, clock.getZone());
 
-        Scanner scanner = new Scanner(System.in);
-
-        while (true) {
-            if (Instant.now().isAfter(deadline)) {
-                packageEntity.setStatus("Nieodebrana w terminie");
-                packageRepository.save(packageEntity);
-                log.warn("Przekroczono termin odbioru paczki ID {} (koniec następnego dnia). Status: 'Nieodebrana w terminie'.",
-                        packageId);
-                return false;
-            }
-
-            System.out.printf("Czy paczka ID %d została już odebrana przez kuriera z punktu? (y/n): ", packageId);
-            if (!scanner.hasNextLine()) {
-                log.warn("Brak wejścia w terminalu dla paczki ID {}. Przerwano oczekiwanie na odbiór.", packageId);
-                return false;
-            }
-
-            String answer = scanner.nextLine().trim().toLowerCase();
-            if ("y".equals(answer)) {
-                if (Instant.now().isAfter(deadline)) {
-                    packageEntity.setStatus("Nieodebrana w terminie");
-                    packageRepository.save(packageEntity);
-                    log.warn("Przekroczono termin odbioru paczki ID {} (koniec następnego dnia). Status: 'Nieodebrana w terminie'.",
-                            packageId);
-                    return false;
-                }
-
-                packageEntity.setStatus("Odebrana przez kuriera");
-                packageRepository.save(packageEntity);
-                log.info("Potwierdzono odbiór paczki ID {} przez kuriera. Status zmieniony na 'Odebrana przez kuriera'.",
-                        packageId);
-                return true;
-            }
-
-            if ("n".equals(answer)) {
-                log.info("Paczka ID {} nie została jeszcze odebrana przez kuriera. Oczekiwanie...", packageId);
-            } else {
-                System.out.println("Wpisz 'y' (tak) lub 'n' (nie).");
-            }
+        if (now.isAfter(deadline)) {
+            packageEntity.setStatus(PackageStatus.PICKUP_EXPIRED);
+            packageRepository.save(packageEntity);
+            log.warn("Przekroczono termin odbioru paczki ID {} (koniec następnego dnia).", packageId);
+            return false;
         }
+
+        throw new AwaitingConfirmationException(
+                "Paczka ID " + packageId + " oczekuje na potwierdzenie odbioru z punktu przez kuriera."
+        );
     }
 }

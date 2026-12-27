@@ -1,17 +1,17 @@
 package pl.edu.atar.firmakurierskaprojekt.userlogin.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.util.UriUtils;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pl.edu.atar.firmakurierskaprojekt.config.WebSessionAuthenticator;
 import pl.edu.atar.firmakurierskaprojekt.userlogin.service.UserLoginService;
-
-import java.nio.charset.StandardCharsets;
+import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 
 /**
- * Obsługuje żądania HTTP związane z procesem logowania użytkownika.
- *
  * @author Szymon Pawełczyk
  */
 @Controller
@@ -19,26 +19,23 @@ import java.nio.charset.StandardCharsets;
 public class UserLoginController {
 
     private final UserLoginService userLoginService;
+    private final WebSessionAuthenticator webSessionAuthenticator;
 
-    /**
-     * Przetwarza formularz logowania użytkownika i przekierowuje na odpowiedni widok.
-     *
-     * @param login    login podany w formularzu
-     * @param password hasło podane w formularzu
-     * @return adres przekierowania do widoku sukcesu lub z powrotem do formularza z komunikatem błędu
-     */
     @PostMapping("/login")
     public String login(
             @RequestParam String login,
-            @RequestParam String password
+            @RequestParam String password,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes
     ) {
         try {
-            userLoginService.loginUser(login, password);
-            String encodedLogin = UriUtils.encode(login.trim(), StandardCharsets.UTF_8);
-            return "redirect:/home.html?login=" + encodedLogin;
+            User user = userLoginService.loginUser(login, password);
+            webSessionAuthenticator.authenticate(user.getLogin(), request, response);
+            return "redirect:/home.html";
         } catch (IllegalArgumentException e) {
-            String encodedError = UriUtils.encode(e.getMessage(), StandardCharsets.UTF_8);
-            return "redirect:/rejestracja/logowanie.html?error=" + encodedError;
+            redirectAttributes.addAttribute("error", e.getMessage());
+            return "redirect:/rejestracja/logowanie.html";
         }
     }
 }

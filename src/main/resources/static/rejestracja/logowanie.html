@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Logowanie</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/common.css">
 </head>
 <body>
     <div class="container">
@@ -30,12 +30,6 @@
         </div>
     </div>
 
-    <script>
-        const params = new URLSearchParams(window.location.search);
-        const serverError = params.get('error');
-        if (serverError) {
-            document.getElementById('error-message').textContent = serverError;
-        }
-    </script>
+    <script src="/common.js"></script>
 </body>
 </html>

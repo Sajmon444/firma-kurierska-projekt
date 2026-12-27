@@ -3,108 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <title>Panel główny</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #ffffff;
-            color: #000000;
-            margin: 0;
-            padding: 20px;
-        }
-
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 16px;
-            border: 1px solid #cccccc;
-            margin-bottom: 20px;
-        }
-
-        .top-bar-left {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .top-bar-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        button,
-        .btn-link {
-            padding: 6px 12px;
-            background-color: #eeeeee;
-            border: 1px solid #999999;
-            font-size: 14px;
-            color: #000000;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .columns {
-            display: flex;
-            gap: 20px;
-        }
-
-        .column {
-            flex: 1;
-            border: 1px solid #cccccc;
-            padding: 16px;
-            min-height: 400px;
-        }
-
-        .column h2 {
-            font-size: 18px;
-            margin-top: 0;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #cccccc;
-        }
-    </style>
+    <link rel="stylesheet" href="/common.css">
 </head>
-<body>
+<body class="dashboard-body">
     <div class="top-bar">
         <div class="top-bar-left">
-            <span>Zalogowany jako: <strong id="username">Użytkownik</strong></span>
+            <span>Zalogowany jako: <strong id="username">...</strong></span>
             <a id="send-package-link" href="/doreczenie/nadaj-paczke.html" class="btn-link">Nadaj paczkę</a>
         </div>
         <div class="top-bar-right">
-            <a href="/rejestracja/logowanie.html" class="btn-link">Wyloguj się</a>
+            <form action="/logout" method="post" class="inline-form">
+                <button type="submit">Wyloguj się</button>
+            </form>
         </div>
     </div>
+
+    <div id="error-message" class="error"></div>
 
     <div class="columns">
         <div class="column">
             <h2>Paczki nadane</h2>
-            <div id="sent-packages">Brak nadanych paczek.</div>
+            <div id="sent-packages">Ładowanie...</div>
         </div>
 
         <div class="column">
             <h2>Paczki oczekujące</h2>
-            <div id="expected-packages">Brak oczekujących paczek.</div>
+            <div id="expected-packages">Ładowanie...</div>
         </div>
     </div>
 
+    <script src="/common.js"></script>
     <script>
-        const params = new URLSearchParams(window.location.search);
-        const login = params.get('login');
-        if (login) {
-            document.getElementById('username').textContent = login;
-            document.getElementById('send-package-link').href = '/doreczenie/nadaj-paczke.html?login=' + encodeURIComponent(login);
-
-            fetch('/api/doreczenie/paczki?login=' + encodeURIComponent(login))
-                .then(response => response.json())
-                .then(data => {
-                    renderPackages('sent-packages', data.sent, 'Brak nadanych paczek.');
-                    renderPackages('expected-packages', data.expected, 'Brak oczekujących paczek.');
-                });
-        }
+        fetch('/api/doreczenie/paczki')
+            .then(response => {
+                if (response.status === 401) {
+                    window.location.href = '/rejestracja/logowanie.html';
+                    return null;
+                }
+                if (!response.ok) {
+                    throw new Error('Nie udało się pobrać listy paczek (HTTP ' + response.status + ').');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data) {
+                    return;
+                }
+                document.getElementById('username').textContent = data.login || 'Użytkownik';
+                renderPackages('sent-packages', data.sent, 'Brak nadanych paczek.');
+                renderPackages('expected-packages', data.expected, 'Brak oczekujących paczek.');
+            })
+            .catch(err => {
+                document.getElementById('error-message').textContent = err.message;
+                document.getElementById('sent-packages').textContent = 'Błąd pobierania danych.';
+                document.getElementById('expected-packages').textContent = 'Błąd pobierania danych.';
+            });
 
         function renderPackages(containerId, packages, emptyText) {
             const container = document.getElementById(containerId);
@@ -116,10 +69,7 @@
             container.innerHTML = '';
             packages.forEach(pkg => {
                 const item = document.createElement('div');
-                item.style.border = '1px solid #dddddd';
-                item.style.padding = '10px';
-                item.style.marginBottom = '10px';
-                item.style.fontSize = '14px';
+                item.className = 'package-card';
 
                 const deliveryInfo = pkg.deliveryType === 'LOCKER'
                     ? 'Paczkomat: ' + (pkg.lockerCode || '') + ', ' + (pkg.lockerCity || '')
@@ -141,11 +91,16 @@
                     ? '<strong>Kurier:</strong> ' + escapeHtml(pkg.assignedCourier) + ' (' + escapeHtml(pkg.subArea || '') + ', kol. ' + (pkg.deliveryOrder || '-') + ')<br>'
                     : '';
 
+                const pickupCodeInfo = pkg.pickupCode
+                    ? '<strong>Kod odbioru:</strong> ' + escapeHtml(pkg.pickupCode) + '<br>'
+                    : '';
+
                 item.innerHTML =
                     labelInfo +
                     regionInfo +
                     routeInfo +
                     courierInfo +
+                    pickupCodeInfo +
                     '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
                     '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
                     '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +

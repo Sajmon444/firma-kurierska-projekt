@@ -1,18 +1,37 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.rozladunekimagazyn.service;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
+
 /**
- * Definiuje kontrakt obsługi rozładunku paczki oraz rejestracji jej na stanie magazynowym
- * w docelowym oddziale.
- *
  * @author Szymon Pawełczyk
  */
-public interface WarehouseUnloadingService {
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class WarehouseUnloadingService {
 
-    /**
-     * Realizuje przyjęcie paczki w magazynie docelowym, rozładunek oraz zmianę jej statusu
-     * na {@code Zarejestrowana w magazynie}.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     */
-    void unloadAndRegisterInWarehouse(Long packageId);
+    private final PackageRepository packageRepository;
+
+    @Transactional
+    public void unloadAndRegisterInWarehouse(Long packageId) {
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getStatus() == PackageStatus.IN_WAREHOUSE) {
+            return;
+        }
+
+        String branch = packageEntity.getRegion() != null && !packageEntity.getRegion().isBlank()
+                ? packageEntity.getRegion()
+                : "Centralny";
+
+        packageEntity.setStatus(PackageStatus.IN_WAREHOUSE);
+        packageRepository.save(packageEntity);
+        log.info("Przyjęto paczkę ID {} w magazynie oddziału '{}'.", packageId, branch);
+    }
 }

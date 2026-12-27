@@ -13,8 +13,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Reprezentuje encję użytkownika systemu przechowywaną w bazie danych.
- *
  * @author Szymon Pawełczyk
  */
 @Entity
@@ -33,7 +31,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String login;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String phone;
 
     @Column(nullable = false)

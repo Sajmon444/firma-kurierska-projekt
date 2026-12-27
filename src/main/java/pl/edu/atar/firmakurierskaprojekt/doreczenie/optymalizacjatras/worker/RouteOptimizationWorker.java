@@ -2,17 +2,18 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.optymalizacjatras.worker;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.annotation.Variable;
+import io.camunda.client.api.response.ActivatedJob;
+import io.camunda.client.exception.CamundaError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.optymalizacjatras.service.RouteOptimizationResult;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.optymalizacjatras.service.RouteOptimizationService;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
- * Obsługuje zadanie serwisowe optymalizacji tras i przypisania paczki do kuriera w procesie doręczenia.
- *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -20,24 +21,30 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class RouteOptimizationWorker {
 
+    private static final Duration CAPACITY_RETRY_BACKOFF = Duration.ofMinutes(2);
+
     private final RouteOptimizationService routeOptimizationService;
 
-    /**
-     * Wykonuje zadanie {@code optymalizacja_tras_i_przypisanie}, przypisując paczkę do wolnego kuriera
-     * i przekazując wynik do silnika Camunda 8.
-     *
-     * @param packageId identyfikator paczki przekazany w zmiennych procesu
-     * @return mapa zmiennych wyjściowych zawierająca nazwę kuriera, podobszar oraz kolejność doręczenia
-     */
-    @JobWorker(type = "optymalizacja_tras_i_przypisanie")
-    public Map<String, Object> handleRouteOptimization(@Variable Long packageId) {
+    @JobWorker(
+            type = "optymalizacja_tras_i_przypisanie",
+            fetchVariables = {"packageId"},
+            timeout = 30_000L,
+            retryBackoff = 5_000L
+    )
+    public Map<String, Object> handleRouteOptimization(ActivatedJob job, @Variable Long packageId) {
         log.info("Uruchomiono worker optymalizacja_tras_i_przypisanie dla paczki ID: {}.", packageId);
-        RouteOptimizationResult result = routeOptimizationService.optimizeAndAssignCourier(packageId);
-
-        return Map.of(
-                "courier", result.courierName(),
-                "subArea", result.subArea(),
-                "deliveryOrder", result.deliveryOrder()
-        );
+        try {
+            RouteOptimizationResult result = routeOptimizationService.optimizeAndAssignCourier(packageId);
+            return Map.of(
+                    "courier", result.courierName(),
+                    "subArea", result.subArea(),
+                    "deliveryOrder", result.deliveryOrder()
+            );
+        } catch (IllegalArgumentException ex) {
+            throw CamundaError.jobError(ex.getMessage(), Map.of(), 0, Duration.ZERO, ex);
+        } catch (IllegalStateException ex) {
+            int remainingRetries = Math.max(0, job.getRetries() - 1);
+            throw CamundaError.jobError(ex.getMessage(), Map.of(), remainingRetries, CAPACITY_RETRY_BACKOFF, ex);
+        }
     }
 }

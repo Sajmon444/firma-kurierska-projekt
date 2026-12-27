@@ -1,25 +1,25 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.umieszczeniepaczki.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.function.IntUnaryOperator;
 
 /**
- * Symuluje proces umieszczenia paczki w punkcie nadania w profilu deweloperskim ({@code dev}),
- * losując czas wykonania zadania przez użytkownika i weryfikując limit 3 dni (72 godzin).
- *
  * @author Szymon Pawełczyk
  */
 @Slf4j
 @Service
 @Profile("dev")
-@RequiredArgsConstructor
 public class DevPackagePlacementService implements PackagePlacementService {
 
     private static final int MAX_PLACEMENT_HOURS = 72;
@@ -27,38 +27,48 @@ public class DevPackagePlacementService implements PackagePlacementService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PackageRepository packageRepository;
+    private final Clock clock;
+    private final IntUnaryOperator randomBound;
 
-    /**
-     * Losuje symulowany czas umieszczenia paczki w punkcie (od 1 do 96 godzin) i aktualizuje
-     * status paczki na {@code Nadana} lub {@code Anulowana} po przekroczeniu 72 godzin.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     * @return {@code true}, jeśli paczka została umieszczona w limicie 72 godzin, w przeciwnym razie {@code false}
-     * @throws IllegalArgumentException gdy paczka o podanym identyfikatorze nie istnieje
-     */
+    @Autowired
+    public DevPackagePlacementService(PackageRepository packageRepository, Clock clock) {
+        this(packageRepository, clock, RANDOM::nextInt);
+    }
+
+    DevPackagePlacementService(PackageRepository packageRepository, Clock clock, IntUnaryOperator randomBound) {
+        this.packageRepository = packageRepository;
+        this.clock = clock;
+        this.randomBound = randomBound;
+    }
+
     @Override
+    @Transactional
     public boolean confirmPackagePlaced(Long packageId) {
-        if (packageId == null) {
-            throw new IllegalArgumentException("Brak identyfikatora paczki (packageId).");
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getPlacedAt() != null) {
+            return true;
+        }
+        if (packageEntity.getStatus() == PackageStatus.CANCELLED) {
+            return false;
         }
 
-        PackageEntity packageEntity = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono paczki o ID: " + packageId));
+        Instant createdAt = packageEntity.getCreatedAt() != null
+                ? packageEntity.getCreatedAt()
+                : Instant.now(clock);
 
-        int simulatedHours = 1 + RANDOM.nextInt(MAX_SIMULATED_HOURS);
+        int simulatedHours = 1 + randomBound.applyAsInt(MAX_SIMULATED_HOURS);
         log.info("Symulowany czas umieszczenia paczki ID {} w punkcie: {} godz. (limit: {} godz.).",
                 packageId, simulatedHours, MAX_PLACEMENT_HOURS);
 
         if (simulatedHours <= MAX_PLACEMENT_HOURS) {
-            packageEntity.setStatus("Umieszczona w punkcie");
-            packageEntity.setPlacedAt(packageEntity.getCreatedAt().plusSeconds(simulatedHours * 3600L));
+            packageEntity.setStatus(PackageStatus.PLACED_IN_POINT);
+            packageEntity.setPlacedAt(createdAt.plusSeconds(simulatedHours * 3600L));
             packageRepository.save(packageEntity);
-            log.info("Paczka ID {} została umieszczona w punkcie w terminie. Status zmieniony na 'Umieszczona w punkcie'.",
-                    packageId);
             return true;
         }
 
-        packageEntity.setStatus("Anulowana");
+        packageEntity.setStatus(PackageStatus.CANCELLED);
         packageRepository.save(packageEntity);
         log.warn("Przekroczono limit 3 dni dla paczki ID {}. Przesyłka została anulowana.", packageId);
         return false;

@@ -3,13 +3,12 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.rejestracjanadania.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.umieszczeniepaczki.service.PackagePlacementService;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 /**
- * Realizuje logikę biznesową rejestracji nadania paczki i zmiany jej statusu na {@code Nadana}.
- *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -17,28 +16,21 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.umieszczeniepaczki.service.P
 @RequiredArgsConstructor
 public class ShipmentRegistrationService {
 
-    private final PackagePlacementService packagePlacementService;
     private final PackageRepository packageRepository;
 
-    /**
-     * Weryfikuje umieszczenie paczki w punkcie nadania, a następnie rejestruje nadanie
-     * i zmienia status paczki na {@code Nadana}.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     * @return {@code true}, jeśli nadanie zostało zarejestrowane, lub {@code false}, jeśli przesyłka została anulowana
-     * @throws IllegalArgumentException gdy paczka o podanym identyfikatorze nie istnieje
-     */
-    public boolean registerShipment(Long packageId) {
-        if (!packagePlacementService.confirmPackagePlaced(packageId)) {
-            return false;
+    @Transactional
+    public void registerShipment(Long packageId) {
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getStatus() == PackageStatus.CANCELLED) {
+            throw new IllegalStateException("Nie można zarejestrować nadania anulowanej paczki ID: " + packageId);
+        }
+        if (packageEntity.getStatus() == PackageStatus.DISPATCHED) {
+            return;
         }
 
-        PackageEntity packageEntity = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono paczki o ID: " + packageId));
-
-        packageEntity.setStatus("Nadana");
+        packageEntity.setStatus(PackageStatus.DISPATCHED);
         packageRepository.save(packageEntity);
         log.info("Zarejestrowano nadanie paczki ID: {}. Status zmieniony na 'Nadana'.", packageId);
-        return true;
     }
 }

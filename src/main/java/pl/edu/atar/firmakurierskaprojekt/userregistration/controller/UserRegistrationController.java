@@ -1,18 +1,19 @@
 package pl.edu.atar.firmakurierskaprojekt.userregistration.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.util.UriUtils;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pl.edu.atar.firmakurierskaprojekt.config.WebSessionAuthenticator;
+import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.service.UserRegistrationService;
 
-import java.nio.charset.StandardCharsets;
-
 /**
- * Obsługuje żądania HTTP związane z procesem rejestracji użytkownika.
- *
  * @author Szymon Pawełczyk
  */
 @Controller
@@ -20,40 +21,33 @@ import java.nio.charset.StandardCharsets;
 public class UserRegistrationController {
 
     private final UserRegistrationService userRegistrationService;
+    private final WebSessionAuthenticator webSessionAuthenticator;
 
-    /**
-     * Przekierowuje żądanie ze ścieżki głównej na stronę logowania.
-     *
-     * @return adres przekierowania do widoku logowania
-     */
     @GetMapping("/")
-    public String home() {
+    public String home(Authentication authentication) {
+        if (authentication != null && authentication.isAuthenticated()) {
+            return "redirect:/home.html";
+        }
         return "redirect:/rejestracja/logowanie.html";
     }
 
-    /**
-     * Przetwarza formularz rejestracji nowego użytkownika i przekierowuje na odpowiedni widok.
-     *
-     * @param login           login podany w formularzu
-     * @param phone           numer telefonu podany w formularzu
-     * @param password        hasło podane w formularzu
-     * @param confirmPassword powtórzone hasło podane w formularzu
-     * @return adres przekierowania do widoku sukcesu lub z powrotem do formularza z komunikatem błędu
-     */
     @PostMapping("/register")
     public String register(
             @RequestParam String login,
             @RequestParam String phone,
             @RequestParam String password,
-            @RequestParam String confirmPassword
+            @RequestParam String confirmPassword,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes
     ) {
         try {
-            userRegistrationService.registerUser(login, phone, password, confirmPassword);
-            String encodedLogin = UriUtils.encode(login.trim(), StandardCharsets.UTF_8);
-            return "redirect:/home.html?login=" + encodedLogin;
+            User user = userRegistrationService.registerUser(login, phone, password, confirmPassword);
+            webSessionAuthenticator.authenticate(user.getLogin(), request, response);
+            return "redirect:/home.html";
         } catch (IllegalArgumentException e) {
-            String encodedError = UriUtils.encode(e.getMessage(), StandardCharsets.UTF_8);
-            return "redirect:/rejestracja/rejestracja.html?error=" + encodedError;
+            redirectAttributes.addAttribute("error", e.getMessage());
+            return "redirect:/rejestracja/rejestracja.html";
         }
     }
 }

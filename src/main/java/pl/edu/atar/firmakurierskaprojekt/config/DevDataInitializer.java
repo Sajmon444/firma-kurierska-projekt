@@ -3,6 +3,7 @@ package pl.edu.atar.firmakurierskaprojekt.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
@@ -18,19 +19,15 @@ import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 public class DevDataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    /**
-     * Dodaje domyślnego użytkownika testowego do bazy danych, jeśli jeszcze nie istnieje.
-     *
-     * @param args argumenty wiersza poleceń aplikacji
-     */
     @Override
     public void run(String... args) {
-        if (!userRepository.existsByLogin("test")) {
+        if (!userRepository.existsByLogin("test") && !userRepository.existsByPhone("123456789")) {
             User testUser = User.builder()
                     .login("test")
                     .phone("123456789")
-                    .password("testtest")
+                    .password(passwordEncoder.encode("testtest"))
                     .build();
             userRepository.save(testUser);
         }

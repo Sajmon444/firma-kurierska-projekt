@@ -1,162 +1,94 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.prod;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.AwaitingConfirmationException;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.odbiorpaczki.service.ProdCourierPickupService;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.optymalizacjatras.service.ProdRouteOptimizationService;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.optymalizacjatras.service.RouteOptimizationResult;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.rozladunekimagazyn.service.ProdWarehouseUnloadingService;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.skanowanietrasy.service.ProdRouteScanningService;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.skanowanietrasy.service.RouteAssignment;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.umieszczeniepaczki.service.ProdPackagePlacementService;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.zaladunekpaczki.service.ProdPackageLoadingService;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
+import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * @author Szymon Pawełczyk
+ */
 @Tag("prod")
 @ExtendWith(MockitoExtension.class)
 class ProdServicesTest {
 
-    private final InputStream originalIn = System.in;
-
     @Mock
     private PackageRepository packageRepository;
 
-    @AfterEach
-    void restoreSystemIn() {
-        System.setIn(originalIn);
-    }
+    private final Instant now = Instant.parse("2026-05-10T12:00:00Z");
+    private final Clock clock = Clock.fixed(now, ZoneId.of("Europe/Warsaw"));
 
     @Test
-    void prodPackagePlacementShouldConfirmWhenOperatorEntersYWithinDeadline() {
-        PackageEntity pkg = PackageEntity.builder()
-                .id(1L)
-                .createdAt(Instant.now())
-                .status("Opłacona")
-                .build();
-        when(packageRepository.findById(1L)).thenReturn(Optional.of(pkg));
-        System.setIn(new ByteArrayInputStream("n\ny\n".getBytes(StandardCharsets.UTF_8)));
+    void prodPackagePlacementShouldConfirmWhenPlacedWithinDeadlineOrAwaitOrCancel() {
+        ProdPackagePlacementService service = new ProdPackagePlacementService(packageRepository, clock);
 
-        ProdPackagePlacementService service = new ProdPackagePlacementService(packageRepository);
-        boolean result = service.confirmPackagePlaced(1L);
+        PackageEntity awaiting = PackageEntity.builder().id(1L).createdAt(now.minus(Duration.ofHours(2))).status(PackageStatus.PAID).build();
+        when(packageRepository.getByIdOrThrow(1L)).thenReturn(awaiting);
+        assertThatThrownBy(() -> service.confirmPackagePlaced(1L))
+                .isInstanceOf(AwaitingConfirmationException.class);
+        assertThat(awaiting.getStatus()).isEqualTo(PackageStatus.PAID);
 
-        assertThat(result).isTrue();
-        assertThat(pkg.getStatus()).isEqualTo("Umieszczona w punkcie");
-        assertThat(pkg.getPlacedAt()).isNotNull();
-        verify(packageRepository).save(pkg);
-    }
-
-    @Test
-    void prodPackagePlacementShouldCancelWhen3DaysExpired() {
-        PackageEntity pkg = PackageEntity.builder()
+        PackageEntity placed = PackageEntity.builder()
                 .id(2L)
-                .createdAt(Instant.now().minus(Duration.ofDays(4)))
-                .status("Opłacona")
+                .createdAt(now.minus(Duration.ofHours(10)))
+                .placedAt(now.minus(Duration.ofHours(1)))
+                .status(PackageStatus.PLACED_IN_POINT)
                 .build();
-        when(packageRepository.findById(2L)).thenReturn(Optional.of(pkg));
+        when(packageRepository.getByIdOrThrow(2L)).thenReturn(placed);
+        assertThat(service.confirmPackagePlaced(2L)).isTrue();
 
-        ProdPackagePlacementService service = new ProdPackagePlacementService(packageRepository);
-        boolean result = service.confirmPackagePlaced(2L);
-
-        assertThat(result).isFalse();
-        assertThat(pkg.getStatus()).isEqualTo("Anulowana");
-        verify(packageRepository).save(pkg);
-    }
-
-    @Test
-    void prodPackagePlacementShouldReturnFalseWhenNoInputAvailable() {
-        PackageEntity pkg = PackageEntity.builder()
+        PackageEntity expired = PackageEntity.builder()
                 .id(3L)
-                .createdAt(Instant.now())
-                .status("Opłacona")
+                .createdAt(now.minus(Duration.ofDays(4)))
+                .status(PackageStatus.PAID)
                 .build();
-        when(packageRepository.findById(3L)).thenReturn(Optional.of(pkg));
-        System.setIn(new ByteArrayInputStream(new byte[0]));
-
-        ProdPackagePlacementService service = new ProdPackagePlacementService(packageRepository);
-        boolean result = service.confirmPackagePlaced(3L);
-
-        assertThat(result).isFalse();
+        when(packageRepository.getByIdOrThrow(3L)).thenReturn(expired);
+        assertThat(service.confirmPackagePlaced(3L)).isFalse();
+        assertThat(expired.getStatus()).isEqualTo(PackageStatus.CANCELLED);
+        verify(packageRepository).save(expired);
     }
 
     @Test
-    void prodCourierPickupShouldConfirmWhenOperatorEntersYWithinDeadline() {
-        PackageEntity pkg = PackageEntity.builder()
-                .id(4L)
-                .createdAt(Instant.now())
-                .placedAt(Instant.now())
-                .status("Nadana")
+    void prodCourierPickupShouldConfirmWhenPickedUpOrAwaitOrExpire() {
+        ProdCourierPickupService service = new ProdCourierPickupService(packageRepository, clock);
+
+        PackageEntity awaiting = PackageEntity.builder()
+                .id(4L).createdAt(now).placedAt(now).status(PackageStatus.DISPATCHED).build();
+        when(packageRepository.getByIdOrThrow(4L)).thenReturn(awaiting);
+        assertThatThrownBy(() -> service.pickupPackage(4L))
+                .isInstanceOf(AwaitingConfirmationException.class);
+
+        PackageEntity pickedUp = PackageEntity.builder()
+                .id(5L).createdAt(now).placedAt(now).status(PackageStatus.PICKED_UP).build();
+        when(packageRepository.getByIdOrThrow(5L)).thenReturn(pickedUp);
+        assertThat(service.pickupPackage(5L)).isTrue();
+
+        PackageEntity expired = PackageEntity.builder()
+                .id(6L)
+                .createdAt(now.minus(Duration.ofDays(3)))
+                .placedAt(now.minus(Duration.ofDays(3)))
+                .status(PackageStatus.DISPATCHED)
                 .build();
-        when(packageRepository.findById(4L)).thenReturn(Optional.of(pkg));
-        System.setIn(new ByteArrayInputStream("n\ny\n".getBytes(StandardCharsets.UTF_8)));
-
-        ProdCourierPickupService service = new ProdCourierPickupService(packageRepository);
-        boolean result = service.pickupPackage(4L);
-
-        assertThat(result).isTrue();
-        assertThat(pkg.getStatus()).isEqualTo("Odebrana przez kuriera");
-        verify(packageRepository).save(pkg);
-    }
-
-    @Test
-    void prodCourierPickupShouldFailWhenDeadlineExpired() {
-        PackageEntity pkg = PackageEntity.builder()
-                .id(5L)
-                .createdAt(Instant.now().minus(Duration.ofDays(3)))
-                .placedAt(Instant.now().minus(Duration.ofDays(3)))
-                .status("Nadana")
-                .build();
-        when(packageRepository.findById(5L)).thenReturn(Optional.of(pkg));
-
-        ProdCourierPickupService service = new ProdCourierPickupService(packageRepository);
-        boolean result = service.pickupPackage(5L);
-
-        assertThat(result).isFalse();
-        assertThat(pkg.getStatus()).isEqualTo("Nieodebrana w terminie");
-        verify(packageRepository).save(pkg);
-    }
-
-    @Test
-    void prodStubServicesShouldReturnDefaultProdValuesWithoutErrors() {
-        ProdRouteScanningService scanningService = new ProdRouteScanningService();
-        Optional<RouteAssignment> assignment = scanningService.scanAndAssignRoute(1L);
-        assertThat(assignment).contains(new RouteAssignment("", ""));
-
-        ProdRouteOptimizationService optimizationService = new ProdRouteOptimizationService();
-        RouteOptimizationResult optResult = optimizationService.optimizeAndAssignCourier(1L);
-        assertThat(optResult).isEqualTo(new RouteOptimizationResult("", "", 0));
-
-        ProdWarehouseUnloadingService unloadingService = new ProdWarehouseUnloadingService();
-        unloadingService.unloadAndRegisterInWarehouse(1L);
-
-        ProdPackageLoadingService loadingService = new ProdPackageLoadingService();
-        loadingService.loadPackageIntoVehicle(1L);
-    }
-
-    @Test
-    void prodServicesShouldValidateNullPackageId() {
-        ProdPackagePlacementService placementService = new ProdPackagePlacementService(packageRepository);
-        ProdCourierPickupService pickupService = new ProdCourierPickupService(packageRepository);
-
-        assertThatThrownBy(() -> placementService.confirmPackagePlaced(null))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> pickupService.pickupPackage(null))
-                .isInstanceOf(IllegalArgumentException.class);
+        when(packageRepository.getByIdOrThrow(6L)).thenReturn(expired);
+        assertThat(service.pickupPackage(6L)).isFalse();
+        assertThat(expired.getStatus()).isEqualTo(PackageStatus.PICKUP_EXPIRED);
+        verify(packageRepository).save(expired);
     }
 }

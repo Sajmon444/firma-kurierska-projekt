@@ -1,13 +1,13 @@
 package pl.edu.atar.firmakurierskaprojekt.userlogin.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 
 /**
- * Realizuje logikę biznesową procesu logowania użytkownika.
- *
  * @author Szymon Pawełczyk
  */
 @Service
@@ -15,24 +15,18 @@ import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 public class UserLoginService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    /**
-     * Weryfikuje dane logowania użytkownika na podstawie loginu i hasła.
-     *
-     * @param login    login użytkownika
-     * @param password hasło użytkownika
-     * @return odnaleziona encja {@link User} w przypadku poprawnych danych
-     * @throws IllegalArgumentException gdy użytkownik nie istnieje lub podane hasło jest nieprawidłowe
-     */
+    @Transactional(readOnly = true)
     public User loginUser(String login, String password) {
-        if (login == null || login.isBlank() || password == null) {
+        if (login == null || login.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Nieprawidłowy login lub hasło.");
         }
 
         User user = userRepository.findByLogin(login.trim())
                 .orElseThrow(() -> new IllegalArgumentException("Nieprawidłowy login lub hasło."));
 
-        if (!user.getPassword().equals(password)) {
+        if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new IllegalArgumentException("Nieprawidłowy login lub hasło.");
         }
 

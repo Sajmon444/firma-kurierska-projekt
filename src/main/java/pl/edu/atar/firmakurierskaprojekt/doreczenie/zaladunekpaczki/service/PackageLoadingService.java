@@ -1,16 +1,34 @@
 package pl.edu.atar.firmakurierskaprojekt.doreczenie.zaladunekpaczki.service;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
+
 /**
- * Definiuje kontrakt obsługi załadunku paczki do samochodu kurierskiego.
- *
  * @author Szymon Pawełczyk
  */
-public interface PackageLoadingService {
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PackageLoadingService {
 
-    /**
-     * Rejestruje załadunek paczki do samochodu przypisanego kuriera i aktualizuje jej status.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     */
-    void loadPackageIntoVehicle(Long packageId);
+    private final PackageRepository packageRepository;
+
+    @Transactional
+    public void loadPackageIntoVehicle(Long packageId) {
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getStatus() == PackageStatus.LOADED_IN_VEHICLE) {
+            return;
+        }
+
+        packageEntity.setStatus(PackageStatus.LOADED_IN_VEHICLE);
+        packageRepository.save(packageEntity);
+        log.info("Załadowano paczkę ID {} do samochodu kuriera '{}' (kolejność: {}).",
+                packageId, packageEntity.getAssignedCourier(), packageEntity.getDeliveryOrder());
+    }
 }

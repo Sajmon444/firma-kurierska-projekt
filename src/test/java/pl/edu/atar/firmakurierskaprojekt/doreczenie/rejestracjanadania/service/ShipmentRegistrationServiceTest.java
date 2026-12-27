@@ -8,22 +8,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
-import pl.edu.atar.firmakurierskaprojekt.doreczenie.umieszczeniepaczki.service.PackagePlacementService;
-
-import java.util.Optional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * @author Szymon Pawełczyk
+ */
 @Tag("common")
 @ExtendWith(MockitoExtension.class)
 class ShipmentRegistrationServiceTest {
-
-    @Mock
-    private PackagePlacementService packagePlacementService;
 
     @Mock
     private PackageRepository packageRepository;
@@ -32,25 +30,23 @@ class ShipmentRegistrationServiceTest {
     private ShipmentRegistrationService shipmentRegistrationService;
 
     @Test
-    void shouldRegisterShipmentWhenPackagePlacedInTime() {
-        PackageEntity entity = PackageEntity.builder().id(1L).status("Umieszczona w punkcie").build();
-        when(packagePlacementService.confirmPackagePlaced(1L)).thenReturn(true);
-        when(packageRepository.findById(1L)).thenReturn(Optional.of(entity));
+    void shouldRegisterShipmentIdempotently() {
+        PackageEntity entity = PackageEntity.builder().id(1L).status(PackageStatus.PLACED_IN_POINT).build();
+        when(packageRepository.getByIdOrThrow(1L)).thenReturn(entity);
 
-        boolean result = shipmentRegistrationService.registerShipment(1L);
+        shipmentRegistrationService.registerShipment(1L);
+        shipmentRegistrationService.registerShipment(1L);
 
-        assertThat(result).isTrue();
-        assertThat(entity.getStatus()).isEqualTo("Nadana");
-        verify(packageRepository).save(entity);
+        assertThat(entity.getStatus()).isEqualTo(PackageStatus.DISPATCHED);
+        verify(packageRepository, times(1)).save(entity);
     }
 
     @Test
-    void shouldReturnFalseWhenPackageNotPlacedInTime() {
-        when(packagePlacementService.confirmPackagePlaced(1L)).thenReturn(false);
+    void shouldRejectCancelledPackage() {
+        PackageEntity cancelled = PackageEntity.builder().id(2L).status(PackageStatus.CANCELLED).build();
+        when(packageRepository.getByIdOrThrow(2L)).thenReturn(cancelled);
 
-        boolean result = shipmentRegistrationService.registerShipment(1L);
-
-        assertThat(result).isFalse();
-        verify(packageRepository, never()).save(any());
+        assertThatThrownBy(() -> shipmentRegistrationService.registerShipment(2L))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

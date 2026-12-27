@@ -2,15 +2,15 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.generowanieetykiety.service
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 
 import java.security.SecureRandom;
 
 /**
- * Realizuje logikę biznesową generowania unikalnej etykiety przewozowej dla paczki.
- *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,39 +18,40 @@ import java.security.SecureRandom;
 @RequiredArgsConstructor
 public class LabelGenerationService {
 
+    private static final int MAX_COLLISION_RETRIES = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PackageRepository packageRepository;
 
-    /**
-     * Generuje unikalny losowy kod cyfrowy etykiety przewozowej i zapisuje go przy paczce.
-     *
-     * @param packageId identyfikator paczki w bazie danych
-     * @return wygenerowany 12-cyfrowy kod etykiety przewozowej
-     * @throws IllegalArgumentException gdy paczka o podanym identyfikatorze nie istnieje
-     */
+    @Transactional
     public String generateShippingLabel(Long packageId) {
-        if (packageId == null) {
-            throw new IllegalArgumentException("Brak identyfikatora paczki (packageId).");
+        PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
+
+        if (packageEntity.getLabelCode() != null && !packageEntity.getLabelCode().isBlank()) {
+            return packageEntity.getLabelCode();
         }
 
-        PackageEntity packageEntity = packageRepository.findById(packageId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono paczki o ID: " + packageId));
-
-        String labelCode = generateUniqueLabelCode();
-        packageEntity.setLabelCode(labelCode);
-        packageRepository.save(packageEntity);
-
-        log.info("Wygenerowano etykietę przewozową {} dla paczki ID: {}.", labelCode, packageId);
-        return labelCode;
+        for (int attempt = 1; attempt <= MAX_COLLISION_RETRIES; attempt++) {
+            String labelCode = generateCandidateLabelCode();
+            if (packageRepository.existsByLabelCode(labelCode)) {
+                continue;
+            }
+            try {
+                packageEntity.setLabelCode(labelCode);
+                packageRepository.saveAndFlush(packageEntity);
+                log.info("Wygenerowano etykietę przewozową {} dla paczki ID: {}.", labelCode, packageId);
+                return labelCode;
+            } catch (DataIntegrityViolationException ex) {
+                if (attempt == MAX_COLLISION_RETRIES) {
+                    throw new IllegalStateException("Nie udało się wygenerować unikalnej etykiety dla paczki ID: " + packageId, ex);
+                }
+            }
+        }
+        throw new IllegalStateException("Nie udało się wygenerować unikalnej etykiety dla paczki ID: " + packageId);
     }
 
-    private String generateUniqueLabelCode() {
-        String code;
-        do {
-            long number = 100_000_000_000L + RANDOM.nextLong(900_000_000_000L);
-            code = String.valueOf(number);
-        } while (packageRepository.existsByLabelCode(code));
-        return code;
+    private String generateCandidateLabelCode() {
+        long number = 100_000_000_000L + RANDOM.nextLong(900_000_000_000L);
+        return String.valueOf(number);
     }
 }
