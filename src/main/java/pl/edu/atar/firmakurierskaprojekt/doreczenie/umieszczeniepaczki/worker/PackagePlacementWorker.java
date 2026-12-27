@@ -14,6 +14,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie weryfikacji umieszczenia paczki w punkcie nadania.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,11 +23,19 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PackagePlacementWorker {
 
+    /** Kod błędu BPMN zgłaszany po anulowaniu paczki z powodu przekroczenia limitu 72 godzin. */
     public static final String ERR_PRZESYLKA_ANULOWANA = "PRZESYLKA_ANULOWANA";
     private static final Duration AWAITING_BACKOFF = Duration.ofMinutes(5);
 
     private final PackagePlacementService packagePlacementService;
 
+    /**
+     * Sprawdza status umieszczenia paczki i planuje ponowienie zadania, jeśli potwierdzenie jeszcze nie nadeszło.
+     *
+     * @param job       aktywowane zadanie Camundy
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code placed}
+     */
     @JobWorker(
             type = "umieszczenie_paczki_w_punkcie",
             fetchVariables = {"packageId"},

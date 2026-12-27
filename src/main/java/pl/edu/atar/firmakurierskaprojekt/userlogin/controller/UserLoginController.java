@@ -12,6 +12,8 @@ import pl.edu.atar.firmakurierskaprojekt.userlogin.service.UserLoginService;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 
 /**
+ * Kontroler obsługujący logowanie użytkownika na podstawie formularza HTTP.
+ *
  * @author Szymon Pawełczyk
  */
 @Controller
@@ -21,6 +23,16 @@ public class UserLoginController {
     private final UserLoginService userLoginService;
     private final WebSessionAuthenticator webSessionAuthenticator;
 
+    /**
+     * Weryfikuje dane logowania i zapisuje sesję użytkownika.
+     *
+     * @param login              login użytkownika
+     * @param password           hasło użytkownika
+     * @param request            bieżące żądanie HTTP
+     * @param response           bieżąca odpowiedź HTTP
+     * @param redirectAttributes atrybuty przekierowania na wypadek błędu
+     * @return przekierowanie na stronę główną lub z powrotem na formularz logowania
+     */
     @PostMapping("/login")
     public String login(
             @RequestParam String login,

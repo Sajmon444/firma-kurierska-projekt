@@ -22,9 +22,17 @@ import java.util.function.BooleanSupplier;
 @Service
 public class DeliveryCompletionService {
 
+    /** Maksymalna liczba prób doręczenia paczki pod adres domowy. */
     public static final int MAX_HOME_DELIVERY_ATTEMPTS = 2;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /**
+     * Wynik pojedynczej próby doręczenia pod adres.
+     *
+     * @param recipientPresent czy odbiorca był obecny
+     * @param retry            czy należy ponowić próbę doręczenia
+     * @param attemptCount     łączna liczba wykonanych prób
+     */
     public record DeliveryAttemptResult(boolean recipientPresent, boolean retry, int attemptCount) {
     }
 
@@ -32,11 +40,24 @@ public class DeliveryCompletionService {
     private final CourierRepository courierRepository;
     private final BooleanSupplier recipientPresenceSupplier;
 
+    /**
+     * Tworzy serwis z domyślną symulacją obecności odbiorcy (75% szans).
+     *
+     * @param packageRepository repozytorium paczek
+     * @param courierRepository repozytorium kurierów
+     */
     @Autowired
     public DeliveryCompletionService(PackageRepository packageRepository, CourierRepository courierRepository) {
         this(packageRepository, courierRepository, () -> RANDOM.nextInt(100) < 75);
     }
 
+    /**
+     * Tworzy serwis z własnym źródłem decyzji o obecności odbiorcy.
+     *
+     * @param packageRepository         repozytorium paczek
+     * @param courierRepository         repozytorium kurierów
+     * @param recipientPresenceSupplier dostawca informacji o obecności odbiorcy
+     */
     public DeliveryCompletionService(
             PackageRepository packageRepository,
             CourierRepository courierRepository,
@@ -47,6 +68,12 @@ public class DeliveryCompletionService {
         this.recipientPresenceSupplier = recipientPresenceSupplier;
     }
 
+    /**
+     * Zapisuje kolejną próbę doręczenia pod adres i zwraca jej wynik.
+     *
+     * @param packageId identyfikator paczki
+     * @return wynik próby doręczenia
+     */
     @Transactional
     public DeliveryAttemptResult attemptHomeDelivery(Long packageId) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);
@@ -67,6 +94,13 @@ public class DeliveryCompletionService {
         return new DeliveryAttemptResult(present, retry, attempt);
     }
 
+    /**
+     * Generuje 6-cyfrowy kod odbioru, zapisuje go przy paczce i ustawia status {@link PackageStatus#IN_LOCKER}.
+     * Jeśli kod już istnieje, zwraca go bez ponownego generowania.
+     *
+     * @param packageId identyfikator paczki
+     * @return 6-cyfrowy kod odbioru ze skrytki
+     */
     @Transactional
     public String placeInLockerAndSendCode(Long packageId) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);
@@ -85,6 +119,11 @@ public class DeliveryCompletionService {
         return code;
     }
 
+    /**
+     * Oznacza paczkę jako doręczoną i zwalnia obciążenie przypisanego kuriera.
+     *
+     * @param packageId identyfikator paczki
+     */
     @Transactional
     public void confirmDelivery(Long packageId) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);
@@ -100,6 +139,11 @@ public class DeliveryCompletionService {
                 packageId, pkg.getSenderLogin());
     }
 
+    /**
+     * Oznacza paczkę jako zwróconą i zwalnia obciążenie przypisanego kuriera.
+     *
+     * @param packageId identyfikator paczki
+     */
     @Transactional
     public void processReturn(Long packageId) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);

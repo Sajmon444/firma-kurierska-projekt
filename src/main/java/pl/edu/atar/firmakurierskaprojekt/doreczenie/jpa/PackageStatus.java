@@ -28,6 +28,11 @@ public enum PackageStatus {
         this.label = label;
     }
 
+    /**
+     * Zwraca polską etykietę opisową statusu.
+     *
+     * @return nazwa statusu wyświetlana użytkownikowi
+     */
     public String getLabel() {
         return label;
     }

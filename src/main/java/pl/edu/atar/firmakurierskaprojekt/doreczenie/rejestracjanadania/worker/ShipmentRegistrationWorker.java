@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie rejestracji nadania paczki.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,6 +23,12 @@ public class ShipmentRegistrationWorker {
 
     private final ShipmentRegistrationService shipmentRegistrationService;
 
+    /**
+     * Rejestruje nadanie wskazanej paczki.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code registered}
+     */
     @JobWorker(
             type = "rejestracja_nadania",
             fetchVariables = {"packageId"},

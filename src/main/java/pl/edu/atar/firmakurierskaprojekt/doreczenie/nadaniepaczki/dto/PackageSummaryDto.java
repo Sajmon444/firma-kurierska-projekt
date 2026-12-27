@@ -3,8 +3,27 @@ package pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.dto;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 
 /**
- * Widok DTO przesyłki zwracany przez API REST bez ujawniania wewnętrznej encji JPA.
+ * Widok DTO przesyłki zwracany przez API REST bez ujawniania encji JPA.
  *
+ * @param id              identyfikator przesyłki
+ * @param recipientName   imię i nazwisko odbiorcy
+ * @param recipientPhone  numer telefonu odbiorcy
+ * @param deliveryType    nazwa sposobu doręczenia ({@code HOME} lub {@code LOCKER})
+ * @param street          ulica i numer domu dla dostawy pod adres
+ * @param postalCode      kod pocztowy dla dostawy pod adres
+ * @param city            miejscowość dla dostawy pod adres
+ * @param lockerCode      kod paczkomatu dla dostawy do skrytki
+ * @param lockerCity      miejscowość paczkomatu
+ * @param packageSize     gabaryt przesyłki
+ * @param weight          waga przesyłki w kilogramach
+ * @param labelCode       kod etykiety przewozowej
+ * @param region          wyznaczony region logistyczny
+ * @param route           wyznaczony kod trasy
+ * @param assignedCourier nazwa przypisanego kuriera
+ * @param subArea         podobszar doręczenia
+ * @param deliveryOrder   kolejność doręczenia na trasie kuriera
+ * @param pickupCode      kod odbioru ze skrytki
+ * @param status          etykieta aktualnego statusu przesyłki
  * @author Szymon Pawełczyk
  */
 public record PackageSummaryDto(
@@ -28,6 +47,12 @@ public record PackageSummaryDto(
         String pickupCode,
         String status
 ) {
+    /**
+     * Mapuje encję przesyłki na obiekt DTO.
+     *
+     * @param entity encja {@link PackageEntity}
+     * @return odpowiednik DTO
+     */
     public static PackageSummaryDto from(PackageEntity entity) {
         return new PackageSummaryDto(
                 entity.getId(),

@@ -21,6 +21,11 @@ public class DevDataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Tworzy domyślne konto użytkownika testowego, jeśli nie istnieje w bazie.
+     *
+     * @param args argumenty wiersza poleceń aplikacji
+     */
     @Override
     public void run(String... args) {
         if (!userRepository.existsByLogin("test") && !userRepository.existsByPhone("123456789")) {

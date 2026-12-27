@@ -14,6 +14,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie optymalizacji tras i przypisania paczki do kuriera.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -25,6 +27,13 @@ public class RouteOptimizationWorker {
 
     private final RouteOptimizationService routeOptimizationService;
 
+    /**
+     * Przypisuje paczkę do kuriera i zwraca wynik jako zmienne procesu BPMN.
+     *
+     * @param job       aktywowane zadanie Camundy
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code courier}, {@code subArea} oraz {@code deliveryOrder}
+     */
     @JobWorker(
             type = "optymalizacja_tras_i_przypisanie",
             fetchVariables = {"packageId"},

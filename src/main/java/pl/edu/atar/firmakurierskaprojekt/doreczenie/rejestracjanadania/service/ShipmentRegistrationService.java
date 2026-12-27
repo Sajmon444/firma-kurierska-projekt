@@ -9,6 +9,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 /**
+ * Rejestruje fakt nadania przesyłki w systemie.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,6 +20,12 @@ public class ShipmentRegistrationService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Zmienia status paczki na {@link PackageStatus#DISPATCHED}, o ile nie została wcześniej anulowana.
+     *
+     * @param packageId identyfikator paczki
+     * @throws IllegalStateException gdy paczka ma status {@link PackageStatus#CANCELLED}
+     */
     @Transactional
     public void registerShipment(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

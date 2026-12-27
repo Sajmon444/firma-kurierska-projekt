@@ -9,6 +9,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 /**
+ * Obsługuje załadunek paczki do samochodu kuriera.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,6 +20,11 @@ public class PackageLoadingService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Zmienia status paczki na {@link PackageStatus#LOADED_IN_VEHICLE}, jeśli nie została jeszcze załadowana.
+     *
+     * @param packageId identyfikator paczki
+     */
     @Transactional
     public void loadPackageIntoVehicle(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

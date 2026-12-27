@@ -34,6 +34,14 @@ public class RouteOptimizationService {
     private final PackageRepository packageRepository;
     private final CourierRepository courierRepository;
 
+    /**
+     * Wybiera dostępnego kuriera w regionie docelowym, zwiększa jego obciążenie i przelicza kolejność
+     * doręczenia aktywnych paczek przypisanych do tego kuriera.
+     *
+     * @param packageId identyfikator paczki
+     * @return wynik zawierający nazwę kuriera, podobszar oraz numer kolejności doręczenia
+     * @throws IllegalStateException gdy w regionie nie ma wolnych kurierów
+     */
     @Transactional
     public RouteOptimizationResult optimizeAndAssignCourier(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

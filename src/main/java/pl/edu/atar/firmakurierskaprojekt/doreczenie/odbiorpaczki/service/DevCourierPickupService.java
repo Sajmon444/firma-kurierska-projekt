@@ -15,6 +15,9 @@ import java.time.Instant;
 import java.util.function.IntUnaryOperator;
 
 /**
+ * Implementacja odbioru paczki z punktu nadania dla profilu deweloperskiego ({@code dev}).
+ * Symuluje czas przyjazdu kuriera na podstawie losowego opóźnienia w godzinach.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -29,6 +32,12 @@ public class DevCourierPickupService implements CourierPickupService {
     private final Clock clock;
     private final IntUnaryOperator randomBound;
 
+    /**
+     * Tworzy serwis z domyślnym generatorem liczb losowych.
+     *
+     * @param packageRepository repozytorium paczek
+     * @param clock             zegar systemowy
+     */
     @Autowired
     public DevCourierPickupService(PackageRepository packageRepository, Clock clock) {
         this(packageRepository, clock, RANDOM::nextInt);

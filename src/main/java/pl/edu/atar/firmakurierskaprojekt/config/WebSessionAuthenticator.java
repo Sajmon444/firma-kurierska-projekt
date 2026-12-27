@@ -21,6 +21,13 @@ public class WebSessionAuthenticator {
 
     private final SecurityContextRepository securityContextRepository;
 
+    /**
+     * Tworzy kontekst bezpieczeństwa z rolą {@code ROLE_USER} dla podanego loginu i zapisuje go w sesji HTTP.
+     *
+     * @param login    login uwierzytelnionego użytkownika
+     * @param request  bieżące żądanie HTTP
+     * @param response bieżąca odpowiedź HTTP
+     */
     public void authenticate(String login, HttpServletRequest request, HttpServletResponse response) {
         UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(
                 login,

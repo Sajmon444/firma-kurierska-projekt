@@ -16,6 +16,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.service.Packag
 import java.security.Principal;
 
 /**
+ * Kontroler obsługujący formularz nadania paczki oraz punkty końcowe REST API związane z przesyłkami użytkownika.
+ *
  * @author Szymon Pawełczyk
  */
 @Controller
@@ -24,6 +26,14 @@ public class PackageDispatchController {
 
     private final PackageDispatchService packageDispatchService;
 
+    /**
+     * Przyjmuje formularz nadania paczki i uruchamia proces doręczenia dla zalogowanego nadawcy.
+     *
+     * @param request            dane przesyłki z formularza
+     * @param principal          zalogowany użytkownik
+     * @param redirectAttributes atrybuty przekierowania na wypadek błędu walidacji lub uruchomienia procesu
+     * @return przekierowanie na stronę główną lub z powrotem do formularza nadania
+     */
     @PostMapping("/doreczenie/nadaj")
     public String dispatchPackage(
             @ModelAttribute PackageDispatchRequest request,
@@ -39,18 +49,37 @@ public class PackageDispatchController {
         }
     }
 
+    /**
+     * Zwraca listy paczek nadanych i oczekiwanych przez zalogowanego użytkownika.
+     *
+     * @param principal zalogowany użytkownik
+     * @return zestawienie paczek użytkownika
+     */
     @GetMapping("/api/doreczenie/paczki")
     @ResponseBody
     public UserPackagesResponse getUserPackages(Principal principal) {
         return packageDispatchService.getUserPackagesSummary(principal.getName());
     }
 
+    /**
+     * Rejestruje potwierdzenie umieszczenia paczki w punkcie nadania.
+     *
+     * @param id        identyfikator paczki
+     * @param principal zalogowany użytkownik (nadawca)
+     * @return zaktualizowany widok paczki
+     */
     @PostMapping("/api/doreczenie/paczki/{id}/umiesc")
     @ResponseBody
     public PackageSummaryDto confirmPackagePlaced(@PathVariable Long id, Principal principal) {
         return packageDispatchService.recordPackagePlacedInPoint(id, principal.getName());
     }
 
+    /**
+     * Rejestruje potwierdzenie odbioru paczki z punktu nadania przez kuriera.
+     *
+     * @param id identyfikator paczki
+     * @return zaktualizowany widok paczki
+     */
     @PostMapping("/api/doreczenie/paczki/{id}/odbior-kuriera")
     @ResponseBody
     public PackageSummaryDto confirmCourierPickup(@PathVariable Long id) {

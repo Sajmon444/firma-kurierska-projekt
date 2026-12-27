@@ -9,13 +9,21 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import java.util.Map;
 
 /**
- * Spójnie obsługuje błędy walidacji i stanu dla żądań REST API (/api/**).
+ * Obsługuje wyjątki walidacji i stanu dla żądań REST API ({@code /api/**}).
  *
  * @author Szymon Pawełczyk
  */
 @ControllerAdvice
 public class GlobalWebExceptionHandler {
 
+    /**
+     * Zwraca odpowiedź HTTP 400 dla błędów {@link IllegalArgumentException} zgłoszonych w ramach API.
+     * Dla pozostałych ścieżek przekazuje wyjątek dalej.
+     *
+     * @param ex      wyjątek niepoprawnego argumentu
+     * @param request bieżące żądanie HTTP
+     * @return odpowiedź z komunikatem błędu w polu {@code error}
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(
             IllegalArgumentException ex,
@@ -28,6 +36,14 @@ public class GlobalWebExceptionHandler {
                 .body(Map.of("error", ex.getMessage()));
     }
 
+    /**
+     * Zwraca odpowiedź HTTP 409 dla błędów {@link IllegalStateException} zgłoszonych w ramach API.
+     * Dla pozostałych ścieżek przekazuje wyjątek dalej.
+     *
+     * @param ex      wyjątek niepoprawnego stanu
+     * @param request bieżące żądanie HTTP
+     * @return odpowiedź z komunikatem błędu w polu {@code error}
+     */
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> handleIllegalState(
             IllegalStateException ex,

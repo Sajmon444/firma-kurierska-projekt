@@ -13,6 +13,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie zmiany statusu paczki na wydaną do doręczenia.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -22,6 +24,12 @@ public class ReleaseStatusWorker {
 
     private final ReleaseStatusService releaseStatusService;
 
+    /**
+     * Zmienia status paczki na wydaną do doręczenia i zwraca etykietę statusu oraz wariant procesu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code status} oraz {@code wariant}
+     */
     @JobWorker(
             type = "zmiana_statusu_wydana",
             fetchVariables = {"packageId"},

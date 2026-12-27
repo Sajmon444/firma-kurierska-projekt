@@ -15,6 +15,9 @@ import java.time.Instant;
 import java.util.function.IntUnaryOperator;
 
 /**
+ * Implementacja umieszczenia paczki w punkcie nadania dla profilu deweloperskiego ({@code dev}).
+ * Symuluje czas dostarczenia paczki przez nadawcę względem limitu 72 godzin.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -30,6 +33,12 @@ public class DevPackagePlacementService implements PackagePlacementService {
     private final Clock clock;
     private final IntUnaryOperator randomBound;
 
+    /**
+     * Tworzy serwis z domyślnym generatorem liczb losowych.
+     *
+     * @param packageRepository repozytorium paczek
+     * @param clock             zegar systemowy
+     */
     @Autowired
     public DevPackagePlacementService(PackageRepository packageRepository, Clock clock) {
         this(packageRepository, clock, RANDOM::nextInt);

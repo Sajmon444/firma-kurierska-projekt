@@ -13,6 +13,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie skanowania paczki i wyznaczania trasy w sortowni.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -22,6 +24,12 @@ public class RouteScanningWorker {
 
     private final RouteScanningService routeScanningService;
 
+    /**
+     * Skanuje paczkę i zwraca wyznaczony region oraz trasę jako zmienne procesu BPMN.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code region} i {@code route}
+     */
     @JobWorker(
             type = "skanowanie_i_wyznaczanie_trasy",
             fetchVariables = {"packageId"},

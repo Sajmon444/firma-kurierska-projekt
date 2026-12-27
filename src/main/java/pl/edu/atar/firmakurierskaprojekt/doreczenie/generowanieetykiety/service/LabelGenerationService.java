@@ -11,6 +11,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import java.security.SecureRandom;
 
 /**
+ * Generuje i zapisuje unikalny 12-cyfrowy kod etykiety przewozowej dla paczki.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -23,6 +25,13 @@ public class LabelGenerationService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Przypisuje paczce unikalny kod etykiety lub zwraca istniejący, jeśli został już wygenerowany.
+     *
+     * @param packageId identyfikator paczki
+     * @return kod etykiety przewozowej
+     * @throws IllegalStateException gdy po maksymalnej liczbie prób nie uda się wylosować unikalnego kodu
+     */
     @Transactional
     public String generateShippingLabel(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

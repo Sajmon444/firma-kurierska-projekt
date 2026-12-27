@@ -9,6 +9,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 /**
+ * Oznacza paczkę jako wydaną do doręczenia i zwraca wariant dalszego przebiegu procesu BPMN.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,6 +20,12 @@ public class ReleaseStatusService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Ustawia status {@link PackageStatus#OUT_FOR_DELIVERY} i zwraca wariant doręczenia dla procesu BPMN.
+     *
+     * @param packageId identyfikator paczki
+     * @return wariant BPMN ({@code DOM} lub {@code SKRYTKA})
+     */
     @Transactional
     public String markAsOutForDelivery(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

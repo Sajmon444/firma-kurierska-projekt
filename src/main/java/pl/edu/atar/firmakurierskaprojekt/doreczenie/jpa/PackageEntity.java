@@ -19,6 +19,9 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
+ * Encja przesyłki przechowywana w tabeli {@code packages}, odzwierciedlająca jej dane adresowe,
+ * przypisanie logistyczne oraz aktualny stan w procesie doręczenia.
+ *
  * @author Szymon Pawełczyk
  */
 @Entity

@@ -69,6 +69,13 @@ public class RouteScanningService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Wyznacza region logistyczny i kod trasy na podstawie miejscowości lub kodu pocztowego odbiorcy,
+     * a następnie zmienia status paczki na {@link PackageStatus#IN_SORTING_CENTER}.
+     *
+     * @param packageId identyfikator paczki
+     * @return wynik zawierający region oraz kod trasy
+     */
     @Transactional
     public RouteAssignment scanAndAssignRoute(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
@@ -96,6 +103,12 @@ public class RouteScanningService {
         return new RouteAssignment(regionHub.regionName(), routeCode);
     }
 
+    /**
+     * Zamienia tekst na małe litery bez polskich znaków diakrytycznych.
+     *
+     * @param text tekst wejściowy
+     * @return znormalizowany ciąg znaków ASCII
+     */
     public static String normalizeAscii(String text) {
         String decomposed = Normalizer.normalize(text.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
         return decomposed.replaceAll("\\p{M}", "").replace('ł', 'l');

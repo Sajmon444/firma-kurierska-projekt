@@ -28,7 +28,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Realizuje walidację i nadanie paczki, kompensowany start procesu w Camundzie 8 oraz operacje na przesyłkach.
+ * Waliduje dane przesyłki, uruchamia proces doręczenia w Camundzie 8 (z kompensacją w razie błędu)
+ * oraz obsługuje operacje potwierdzenia nadania, odbioru i odczytu przesyłek użytkownika.
  *
  * @author Szymon Pawełczyk
  */
@@ -53,6 +54,16 @@ public class PackageDispatchService {
     @Value("${app.bpmn.locker-pickup-timeout:PT48H}")
     private String lockerPickupTimeout = "PT48H";
 
+    /**
+     * Waliduje dane wejściowe, zapisuje paczkę w bazie danych i uruchamia instancję procesu BPMN.
+     * Jeśli start procesu nie powiedzie się, usuwa wcześniej zapisaną paczkę.
+     *
+     * @param senderLogin login nadawcy
+     * @param request     dane przesyłki
+     * @return klucz uruchomionej instancji procesu w Camundzie 8
+     * @throws IllegalArgumentException gdy dane nadawcy lub przesyłki są niepoprawne
+     * @throws IllegalStateException    gdy uruchomienie procesu BPMN zakończy się błędem
+     */
     public long startDeliveryProcess(String senderLogin, PackageDispatchRequest request) {
         if (senderLogin == null || senderLogin.isBlank()) {
             throw new IllegalArgumentException("Login nadawcy jest wymagany.");
@@ -137,6 +148,12 @@ public class PackageDispatchService {
         return instanceKey;
     }
 
+    /**
+     * Sprawdza podstawowe parametry paczki i oznacza ją jako opłaconą, jeśli nadal ma status {@link PackageStatus#REGISTERED}.
+     *
+     * @param packageId identyfikator paczki
+     * @throws IllegalArgumentException gdy paczka nie istnieje lub ma niepoprawne parametry
+     */
     @Transactional
     public void confirmParametersAndPayment(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);
@@ -153,6 +170,15 @@ public class PackageDispatchService {
         log.info("Zatwierdzono parametry i opłacono zlecenie dla paczki ID: {}.", packageId);
     }
 
+    /**
+     * Zapisuje fakt umieszczenia paczki w punkcie nadania, jeśli nie przekroczono limitu 3 dni od utworzenia.
+     *
+     * @param packageId  identyfikator paczki
+     * @param actorLogin login użytkownika potwierdzającego nadanie
+     * @return zaktualizowany widok przesyłki
+     * @throws IllegalArgumentException gdy użytkownik nie jest nadawcą paczki lub paczka nie istnieje
+     * @throws IllegalStateException    gdy przekroczono limit 3 dni
+     */
     @Transactional
     public PackageSummaryDto recordPackagePlacedInPoint(Long packageId, String actorLogin) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);
@@ -173,6 +199,13 @@ public class PackageDispatchService {
         return PackageSummaryDto.from(pkg);
     }
 
+    /**
+     * Rejestruje odbiór paczki z punktu przez kuriera, o ile nie minął termin odbioru.
+     *
+     * @param packageId identyfikator paczki
+     * @return zaktualizowany widok przesyłki
+     * @throws IllegalStateException gdy termin odbioru już upłynął
+     */
     @Transactional
     public PackageSummaryDto recordCourierPickup(Long packageId) {
         PackageEntity pkg = packageRepository.getByIdOrThrow(packageId);
@@ -190,6 +223,12 @@ public class PackageDispatchService {
         return PackageSummaryDto.from(pkg);
     }
 
+    /**
+     * Zwraca paczki nadane przez podanego użytkownika.
+     *
+     * @param login login użytkownika
+     * @return lista paczek nadanych lub pusta lista dla pustego loginu
+     */
     @Transactional(readOnly = true)
     public List<PackageEntity> getSentPackages(String login) {
         if (login == null || login.isBlank()) {
@@ -198,6 +237,12 @@ public class PackageDispatchService {
         return packageRepository.findBySenderLoginOrderByIdDesc(login.trim());
     }
 
+    /**
+     * Zwraca paczki adresowane na numer telefonu użytkownika, nadane przez inne osoby.
+     *
+     * @param login login użytkownika
+     * @return lista paczek oczekiwanych lub pusta lista, gdy użytkownik nie istnieje
+     */
     @Transactional(readOnly = true)
     public List<PackageEntity> getExpectedPackages(String login) {
         if (login == null || login.isBlank()) {
@@ -209,6 +254,12 @@ public class PackageDispatchService {
                 .orElse(Collections.emptyList());
     }
 
+    /**
+     * Buduje zestawienie paczek nadanych i oczekiwanych w postaci obiektu DTO.
+     *
+     * @param login login użytkownika
+     * @return odpowiedź z listami przesyłek użytkownika
+     */
     @Transactional(readOnly = true)
     public UserPackagesResponse getUserPackagesSummary(String login) {
         String trimmed = login != null ? login.trim() : "";

@@ -11,6 +11,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.nadaniepaczki.service.Packag
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie zatwierdzenia parametrów i opłacenia przesyłki.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,10 +20,17 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PackageParametersAndPaymentWorker {
 
+    /** Kod błędu BPMN zgłaszany przy niepoprawnych parametrach przesyłki. */
     public static final String ERR_NIEPOPRAWNE_PARAMETRY = "NIEPOPRAWNE_PARAMETRY";
 
     private final PackageDispatchService packageDispatchService;
 
+    /**
+     * Zatwierdza parametry i płatność dla wskazanej paczki.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code paid}
+     */
     @JobWorker(
             type = "wprowadzenie_parametrow_i_oplacenie",
             fetchVariables = {"packageId"},

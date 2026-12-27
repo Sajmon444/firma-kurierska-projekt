@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie generowania etykiety przewozowej.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,6 +23,12 @@ public class LabelGenerationWorker {
 
     private final LabelGenerationService labelGenerationService;
 
+    /**
+     * Wywołuje generowanie etykiety dla paczki i zwraca jej kod jako zmienną procesu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca zmienną {@code labelCode}
+     */
     @JobWorker(
             type = "generowanie_etykiety",
             fetchVariables = {"packageId"},

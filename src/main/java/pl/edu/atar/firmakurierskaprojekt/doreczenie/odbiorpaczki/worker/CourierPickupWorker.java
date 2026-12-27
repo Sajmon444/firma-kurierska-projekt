@@ -14,6 +14,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie odbioru paczki z punktu nadania przez kuriera.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,11 +23,19 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CourierPickupWorker {
 
+    /** Kod błędu BPMN zgłaszany po przekroczeniu terminu odbioru paczki. */
     public static final String ERR_BRAK_ODBIORU_W_TERMINIE = "BRAK_ODBIORU_W_TERMINIE";
     private static final Duration AWAITING_BACKOFF = Duration.ofMinutes(5);
 
     private final CourierPickupService courierPickupService;
 
+    /**
+     * Weryfikuje odbiór paczki i w przypadku oczekiwania na potwierdzenie planuje ponowienie zadania.
+     *
+     * @param job       aktywowane zadanie Camundy
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code pickedUp}
+     */
     @JobWorker(
             type = "odbior_paczki_z_punktu",
             fetchVariables = {"packageId"},

@@ -23,23 +23,41 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * Konfiguruje uwierzytelnianie sesyjne HTTP, ochronę CSRF, nagłówki bezpieczeństwa oraz szyfrowanie haseł.
+ * Konfiguruje uwierzytelnianie sesyjne HTTP, ochronę CSRF, nagłówki bezpieczeństwa oraz hashowanie haseł.
  *
  * @author Szymon Pawełczyk
  */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * Udostępnia koder haseł oparty na algorytmie BCrypt.
+     *
+     * @return instancja {@link BCryptPasswordEncoder}
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Udostępnia repozytorium przechowujące kontekst bezpieczeństwa w sesji HTTP.
+     *
+     * @return instancja {@link HttpSessionSecurityContextRepository}
+     */
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
     }
 
+    /**
+     * Definiuje łańcuch filtrów bezpieczeństwa aplikacji.
+     *
+     * @param http             obiekt konfiguracji {@link HttpSecurity}
+     * @param h2ConsoleEnabled flaga określająca, czy udostępnić konsolę H2 i wyłączyć dla niej CSRF oraz blokadę ramek
+     * @return zbudowany łańcuch filtrów
+     * @throws Exception w przypadku błędu konfiguracji Spring Security
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,

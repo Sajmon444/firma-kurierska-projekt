@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
+ * Encja użytkownika systemu przechowywana w tabeli {@code users}.
+ *
  * @author Szymon Pawełczyk
  */
 @Entity

@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie załadunku paczki do pojazdu kuriera.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,6 +23,12 @@ public class PackageLoadingWorker {
 
     private final PackageLoadingService packageLoadingService;
 
+    /**
+     * Oznacza paczkę jako załadowaną do pojazdu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code loaded}
+     */
     @JobWorker(
             type = "zaladunek_paczki",
             fetchVariables = {"packageId"},

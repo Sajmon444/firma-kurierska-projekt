@@ -14,6 +14,8 @@ import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.User;
 import pl.edu.atar.firmakurierskaprojekt.userregistration.service.UserRegistrationService;
 
 /**
+ * Kontroler obsługujący stronę startową oraz rejestrację nowych użytkowników.
+ *
  * @author Szymon Pawełczyk
  */
 @Controller
@@ -23,6 +25,12 @@ public class UserRegistrationController {
     private final UserRegistrationService userRegistrationService;
     private final WebSessionAuthenticator webSessionAuthenticator;
 
+    /**
+     * Przekierowuje na stronę główną dla zalogowanego użytkownika lub na formularz logowania.
+     *
+     * @param authentication bieżący obiekt uwierzytelnienia (może być {@code null})
+     * @return docelowe przekierowanie HTTP
+     */
     @GetMapping("/")
     public String home(Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated()) {
@@ -31,6 +39,18 @@ public class UserRegistrationController {
         return "redirect:/rejestracja/logowanie.html";
     }
 
+    /**
+     * Rejestruje nowe konto użytkownika i rozpoczyna dla niego sesję HTTP.
+     *
+     * @param login              wybrany login
+     * @param phone              numer telefonu odbiorcy
+     * @param password           hasło użytkownika
+     * @param confirmPassword    potwierdzenie hasła
+     * @param request            bieżące żądanie HTTP
+     * @param response           bieżąca odpowiedź HTTP
+     * @param redirectAttributes atrybuty przekierowania na wypadek błędu walidacji
+     * @return przekierowanie na stronę główną lub z powrotem na formularz rejestracji
+     */
     @PostMapping("/register")
     public String register(
             @RequestParam String login,

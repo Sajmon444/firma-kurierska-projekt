@@ -9,6 +9,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 
 /**
+ * Obsługuje rozładunek i przyjęcie paczki w magazynie oddziału.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -18,6 +20,11 @@ public class WarehouseUnloadingService {
 
     private final PackageRepository packageRepository;
 
+    /**
+     * Zmienia status paczki na {@link PackageStatus#IN_WAREHOUSE}, jeśli nie została jeszcze przyjęta w magazynie.
+     *
+     * @param packageId identyfikator paczki
+     */
     @Transactional
     public void unloadAndRegisterInWarehouse(Long packageId) {
         PackageEntity packageEntity = packageRepository.getByIdOrThrow(packageId);

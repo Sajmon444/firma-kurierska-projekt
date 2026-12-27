@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
+ * Worker Camundy obsługujący zadanie rozładunku i rejestracji paczki w magazynie.
+ *
  * @author Szymon Pawełczyk
  */
 @Slf4j
@@ -21,6 +23,12 @@ public class WarehouseUnloadingWorker {
 
     private final WarehouseUnloadingService warehouseUnloadingService;
 
+    /**
+     * Przyjmuje paczkę w magazynie docelowego oddziału.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zmiennych wyjściowych zawierająca flagę {@code inWarehouse}
+     */
     @JobWorker(
             type = "rozladunek_i_magazyn",
             fetchVariables = {"packageId"},

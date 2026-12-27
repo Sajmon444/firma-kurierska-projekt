@@ -11,7 +11,7 @@ import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 import java.util.Objects;
 
 /**
- * Realizuje logikę biznesową rejestracji użytkownika wraz z walidacją, normalizacją telefonu i hashowaniem hasła.
+ * Obsługuje rejestrację użytkownika wraz z walidacją danych, normalizacją numeru telefonu i hashowaniem hasła.
  *
  * @author Szymon Pawełczyk
  */
@@ -22,6 +22,13 @@ public class UserRegistrationService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Normalizuje polski numer telefonu do postaci 9 cyfr bez prefiksu kraju i znaków rozdzielających.
+     *
+     * @param phone surowy numer telefonu
+     * @return ciąg dokładnie 9 cyfr
+     * @throws IllegalArgumentException gdy numer jest pusty lub ma niepoprawny format
+     */
     public static String normalizePhone(String phone) {
         if (phone == null || phone.isBlank()) {
             throw new IllegalArgumentException("Numer telefonu jest wymagany.");
@@ -38,6 +45,16 @@ public class UserRegistrationService {
         return digits;
     }
 
+    /**
+     * Waliduje dane rejestracyjne, zapisuje nowego użytkownika z zahashowanym hasłem i zwraca utrwaloną encję.
+     *
+     * @param login           login użytkownika (minimum 3 znaki)
+     * @param phone           numer telefonu do normalizacji
+     * @param password        hasło (minimum 6 znaków)
+     * @param confirmPassword powtórzenie hasła
+     * @return zapisana encja {@link User}
+     * @throws IllegalArgumentException gdy dane są niepoprawne albo login lub telefon są już zajęte
+     */
     @Transactional
     public User registerUser(String login, String phone, String password, String confirmPassword) {
         if (login == null || login.isBlank()) {

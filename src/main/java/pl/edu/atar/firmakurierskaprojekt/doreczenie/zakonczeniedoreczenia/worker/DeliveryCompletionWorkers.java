@@ -25,6 +25,12 @@ public class DeliveryCompletionWorkers {
 
     private final DeliveryCompletionService deliveryCompletionService;
 
+    /**
+     * Wykonuje próbę doręczenia pod adres i zwraca wynik jako zmienne procesu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code obecny}, {@code ponowic} oraz {@code attemptCount}
+     */
     @JobWorker(
             type = "proba_doreczenia_przez_kuriera",
             fetchVariables = {"packageId"},
@@ -45,6 +51,12 @@ public class DeliveryCompletionWorkers {
         }
     }
 
+    /**
+     * Umieszcza paczkę w skrytce i zwraca kod odbioru oraz etykietę statusu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code pickupCode} oraz {@code status}
+     */
     @JobWorker(
             type = "wyslanie_kodu_do_odbiorcy",
             fetchVariables = {"packageId"},
@@ -64,6 +76,12 @@ public class DeliveryCompletionWorkers {
         }
     }
 
+    /**
+     * Potwierdza doręczenie paczki i zwraca wynik jako zmienne procesu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code delivered} oraz {@code status}
+     */
     @JobWorker(
             type = "wyslanie_potwierdzenia_doreczenia",
             fetchVariables = {"packageId"},
@@ -83,6 +101,12 @@ public class DeliveryCompletionWorkers {
         }
     }
 
+    /**
+     * Przeprowadza procedurę zwrotu paczki i zwraca wynik jako zmienne procesu.
+     *
+     * @param packageId identyfikator paczki
+     * @return mapa zawierająca {@code returned} oraz {@code status}
+     */
     @JobWorker(
             type = "procedura_zwrotu",
             fetchVariables = {"packageId"},
