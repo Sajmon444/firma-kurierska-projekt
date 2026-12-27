@@ -33,6 +33,8 @@ import pl.edu.atar.firmakurierskaprojekt.doreczenie.zaladunekpaczki.service.Pack
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zaladunekpaczki.worker.PackageLoadingWorker;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zmianastatusuwydana.service.ReleaseStatusService;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zmianastatusuwydana.worker.ReleaseStatusWorker;
+import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.rozpoczecieobslugi.dto.ExceptionHandlingStartRequest;
+import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.rozpoczecieobslugi.service.ExceptionHandlingStartService;
 
 import java.util.Map;
 
@@ -174,9 +176,12 @@ class CamundaWorkersTest {
                 .containsEntry("wariant", "DOM");
 
         DeliveryCompletionService completionService = mock(DeliveryCompletionService.class);
+        ExceptionHandlingStartService exceptionHandlingStartService = mock(ExceptionHandlingStartService.class);
         when(completionService.attemptHomeDelivery(10L)).thenReturn(new DeliveryAttemptResult(false, true, 1));
         when(completionService.placeInLockerAndSendCode(10L)).thenReturn("654321");
-        DeliveryCompletionWorkers completionWorkers = new DeliveryCompletionWorkers(completionService);
+        when(exceptionHandlingStartService.startExceptionHandling("SYSTEM_DORECZENIE", new ExceptionHandlingStartRequest(10L, null)))
+                .thenReturn(999L);
+        DeliveryCompletionWorkers completionWorkers = new DeliveryCompletionWorkers(completionService, exceptionHandlingStartService);
 
         assertThat(completionWorkers.handleDeliveryAttempt(10L))
                 .containsEntry("obecny", false)
@@ -187,6 +192,10 @@ class CamundaWorkersTest {
         Map<String, Object> deliveredVars = completionWorkers.handleSendDeliveryConfirmation(10L);
         assertThat(deliveredVars).containsEntry("delivered", true).containsEntry("status", "Doręczona");
         Map<String, Object> returnedVars = completionWorkers.handleReturnProcedure(10L);
-        assertThat(returnedVars).containsEntry("returned", true).containsEntry("status", "Zwrócona");
+        assertThat(returnedVars)
+                .containsEntry("returned", true)
+                .containsEntry("status", "Zwrócona")
+                .containsEntry("exceptionProcessInstanceKey", 999L);
+        verify(exceptionHandlingStartService).startExceptionHandling("SYSTEM_DORECZENIE", new ExceptionHandlingStartRequest(10L, null));
     }
 }

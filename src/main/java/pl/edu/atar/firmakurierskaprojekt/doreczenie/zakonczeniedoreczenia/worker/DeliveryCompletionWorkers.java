@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zakonczeniedoreczenia.service.DeliveryCompletionService;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.zakonczeniedoreczenia.service.DeliveryCompletionService.DeliveryAttemptResult;
+import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.rozpoczecieobslugi.dto.ExceptionHandlingStartRequest;
+import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.rozpoczecieobslugi.service.ExceptionHandlingStartService;
 
 import java.time.Duration;
 import java.util.Map;
@@ -24,6 +26,7 @@ import java.util.Map;
 public class DeliveryCompletionWorkers {
 
     private final DeliveryCompletionService deliveryCompletionService;
+    private final ExceptionHandlingStartService exceptionHandlingStartService;
 
     /**
      * Wykonuje próbę doręczenia pod adres i zwraca wynik jako zmienne procesu.
@@ -102,10 +105,11 @@ public class DeliveryCompletionWorkers {
     }
 
     /**
-     * Przeprowadza procedurę zwrotu paczki i zwraca wynik jako zmienne procesu.
+     * Przeprowadza procedurę zwrotu paczki, uruchamia podproces {@code Process_ExceptionHandling}
+     * i zwraca wynik jako zmienne procesu.
      *
      * @param packageId identyfikator paczki
-     * @return mapa zawierająca {@code returned} oraz {@code status}
+     * @return mapa zawierająca {@code returned}, {@code status} oraz {@code exceptionProcessInstanceKey}
      */
     @JobWorker(
             type = "procedura_zwrotu",
@@ -117,9 +121,14 @@ public class DeliveryCompletionWorkers {
         log.info("Uruchomiono worker procedura_zwrotu dla paczki ID: {}.", packageId);
         try {
             deliveryCompletionService.processReturn(packageId);
+            long exceptionProcessInstanceKey = exceptionHandlingStartService.startExceptionHandling(
+                    "SYSTEM_DORECZENIE",
+                    new ExceptionHandlingStartRequest(packageId, null)
+            );
             return Map.of(
                     "returned", true,
-                    "status", PackageStatus.RETURNED.getLabel()
+                    "status", PackageStatus.RETURNED.getLabel(),
+                    "exceptionProcessInstanceKey", exceptionProcessInstanceKey
             );
         } catch (IllegalArgumentException ex) {
             throw CamundaError.jobError(ex.getMessage(), Map.of(), 0, Duration.ZERO, ex);
