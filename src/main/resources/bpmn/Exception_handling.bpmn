@@ -33,7 +33,7 @@
         <bpmn:flowNodeRef>EndEvent_ZwrotZakonczony</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_Odbiorca" name="Odbiorca / Nadawca">
-        <bpmn:flowNodeRef>Activity_OdebraniePaczki</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_OdebraniePaczki</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_Sukces</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_PrzyjecieZwrotu</bpmn:flowNodeRef>
       </bpmn:lane>
@@ -54,6 +54,7 @@
     </bpmn:userTask>
     <bpmn:serviceTask id="Activity_PobranieKontekstu" name="Odczyt parametrow i historii prob z bazy">
       <bpmn:extensionElements>
+        <zeebe:taskDefinition type="pobierz-kontekst" retries="3" />
         <zeebe:ioMapping>
           <zeebe:input source="=id_paczki" target="id_paczki" />
           <zeebe:output source="=liczba_prob" target="liczba_prob" />
@@ -71,6 +72,7 @@
     </bpmn:serviceTask>
     <bpmn:businessRuleTask id="Activity_EwaluacjaRegul" name="Ewaluacja regul biznesowych (Drools)">
       <bpmn:extensionElements>
+        <zeebe:taskDefinition type="wybierz-sciezke" retries="3" />
         <zeebe:ioMapping>
           <zeebe:input source="=kod_przyczyny" target="kod_przyczyny" />
           <zeebe:input source="=liczba_prob" target="liczba_prob" />
@@ -95,6 +97,9 @@
       <bpmn:outgoing>Flow_4</bpmn:outgoing>
     </bpmn:manualTask>
     <bpmn:serviceTask id="Activity_WysylkaPowiadomieniaPIN" name="Zapis awizacji w bazie i wysylka kodu PIN">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="awizuj-paczke" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_4</bpmn:incoming>
       <bpmn:outgoing>Flow_5</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_SavePUDO">
@@ -106,10 +111,11 @@
       <bpmn:outgoing>Flow_DoOdbioru</bpmn:outgoing>
       <bpmn:outgoing>Flow_DoTimera</bpmn:outgoing>
     </bpmn:eventBasedGateway>
-    <bpmn:receiveTask id="Activity_OdebraniePaczki" name="Odebranie paczki z punktu przed czasem" messageRef="Message_Odebrano">
+    <bpmn:intermediateCatchEvent id="Event_OdebraniePaczki" name="Odebranie paczki z punktu przed czasem">
       <bpmn:incoming>Flow_DoOdbioru</bpmn:incoming>
       <bpmn:outgoing>Flow_6</bpmn:outgoing>
-    </bpmn:receiveTask>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_Odebrano" messageRef="Message_Odebrano" />
+    </bpmn:intermediateCatchEvent>
     <bpmn:endEvent id="EndEvent_Sukces" name="Paczka odebrana z punktu (Sukces)">
       <bpmn:incoming>Flow_6</bpmn:incoming>
     </bpmn:endEvent>
@@ -121,6 +127,9 @@
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="Activity_ZleceniePodjeciaZwrotu" name="Generowanie zlecenia podjecia przesylki">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="zlec-podjecie" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_7</bpmn:incoming>
       <bpmn:outgoing>Flow_8</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -133,6 +142,9 @@
       <bpmn:outgoing>Flow_9</bpmn:outgoing>
     </bpmn:manualTask>
     <bpmn:serviceTask id="Activity_StatusAwizoPlanowanie" name="Zapis stanu w bazie (inkrementacja prob) i planowanie">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="zaplanuj-ponowienie" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_9</bpmn:incoming>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_SaveRetry">
@@ -156,6 +168,9 @@
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:manualTask>
     <bpmn:serviceTask id="Activity_ZmianaRelacjiLogistycznej" name="Zmiana relacji logistycznej w bazie (nadawca jako odbiorca)">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="zmien-odbiorce" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_13</bpmn:incoming>
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_SaveRelation">
@@ -174,6 +189,9 @@
       <bpmn:outgoing>Flow_16</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:serviceTask id="Activity_RozliczenieKosztow" name="Generowanie dokumentu rozliczenia i zamkniecie w bazie">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="rozlicz-zwrot" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_16</bpmn:incoming>
       <bpmn:outgoing>Flow_17</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_SaveClose">
@@ -198,9 +216,9 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_4" sourceRef="Activity_ZdeponowanieWPunkcie" targetRef="Activity_WysylkaPowiadomieniaPIN" />
     <bpmn:sequenceFlow id="Flow_5" sourceRef="Activity_WysylkaPowiadomieniaPIN" targetRef="Gateway_OczekiwanieEvent" />
-    <bpmn:sequenceFlow id="Flow_DoOdbioru" sourceRef="Gateway_OczekiwanieEvent" targetRef="Activity_OdebraniePaczki" />
+    <bpmn:sequenceFlow id="Flow_DoOdbioru" sourceRef="Gateway_OczekiwanieEvent" targetRef="Event_OdebraniePaczki" />
     <bpmn:sequenceFlow id="Flow_DoTimera" sourceRef="Gateway_OczekiwanieEvent" targetRef="Event_TimerUplywCzasu" />
-    <bpmn:sequenceFlow id="Flow_6" sourceRef="Activity_OdebraniePaczki" targetRef="EndEvent_Sukces" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Event_OdebraniePaczki" targetRef="EndEvent_Sukces" />
     <bpmn:sequenceFlow id="Flow_7" sourceRef="Event_TimerUplywCzasu" targetRef="Activity_ZleceniePodjeciaZwrotu" />
     <bpmn:sequenceFlow id="Flow_8" sourceRef="Activity_ZleceniePodjeciaZwrotu" targetRef="Activity_PodjecieNieodebranej" />
     <bpmn:sequenceFlow id="Flow_DoMergeZTimera" sourceRef="Activity_PodjecieNieodebranej" targetRef="Gateway_MergeZwrot" />
@@ -215,7 +233,11 @@
     <bpmn:sequenceFlow id="Flow_17" sourceRef="Activity_RozliczenieKosztow" targetRef="EndEvent_ZwrotZakonczony" />
     <bpmn:dataStoreReference id="DataStore_CentralDB" name="Centralna Baza Przesylek (Kontekst i Historia)" />
   </bpmn:process>
-  <bpmn:message id="Message_Odebrano" name="Message_Odebrano" />
+  <bpmn:message id="Message_Odebrano" name="Message_Odebrano">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=id_paczki" />
+    </bpmn:extensionElements>
+  </bpmn:message>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Exception">
       <bpmndi:BPMNShape id="Participant_Exception_di" bpmnElement="Participant_Exception" isHorizontal="true">
@@ -276,9 +298,11 @@
           <dc:Bounds x="1006" y="250" width="78" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_OdebraniePaczki_di" bpmnElement="Activity_OdebraniePaczki">
-        <dc:Bounds x="1115" y="90" width="100" height="80" />
-        <bpmndi:BPMNLabel />
+      <bpmndi:BPMNShape id="Event_OdebraniePaczki_di" bpmnElement="Event_OdebraniePaczki">
+        <dc:Bounds x="1147" y="112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1125" y="155" width="80" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_Sukces_di" bpmnElement="EndEvent_Sukces">
         <dc:Bounds x="1267" y="112" width="36" height="36" />
@@ -410,14 +434,14 @@
       <bpmndi:BPMNEdge id="Flow_DoOdbioru_di" bpmnElement="Flow_DoOdbioru">
         <di:waypoint x="1045" y="295" />
         <di:waypoint x="1045" y="130" />
-        <di:waypoint x="1115" y="130" />
+        <di:waypoint x="1147" y="130" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoTimera_di" bpmnElement="Flow_DoTimera">
         <di:waypoint x="1070" y="320" />
         <di:waypoint x="1147" y="320" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
-        <di:waypoint x="1215" y="130" />
+        <di:waypoint x="1183" y="130" />
         <di:waypoint x="1267" y="130" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
