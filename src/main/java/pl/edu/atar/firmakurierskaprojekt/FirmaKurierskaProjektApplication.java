@@ -12,7 +12,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 @Deployment(resources = {
         "classpath:bpmn/doreczenie.bpmn",
-        "classpath:bpmn/Exception_handling.bpmn"
+        "classpath:bpmn/Exception_handling.bpmn",
+        "classpath:bpmn/reklamacja.bpmn"
 })
 public class FirmaKurierskaProjektApplication {
 
