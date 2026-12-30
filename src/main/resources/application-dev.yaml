@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:courier_dev_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop # Przy każdym restarcie czysta baza na testy
+    show-sql: true
+
+camunda:
+  client:
+    enabled: true

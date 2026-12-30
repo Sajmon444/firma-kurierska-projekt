@@ -5,8 +5,8 @@ target/
 !**/src/test/**/target/
 
 ### Pliki konfiguracyjne i sekrety ###
-*.yaml
-*.yml
+application-local.yaml
+application-local.yml
 .env
 *.env
 
@@ -48,3 +48,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Skrypty lokalne i narzędzia ###
+run-all-tests.sh
+skills/

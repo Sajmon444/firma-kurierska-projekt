@@ -1,0 +1,34 @@
+package rules;
+
+import java.util.Map;
+
+dialect "mvel"
+
+rule "Wyjatek - Przekierowanie do punktu"
+when
+    $p : Map(this["rodzaj"] == "PACZKA",
+             this["kod_przyczyny"] == "PRZEKIEROWANIE",
+             this["gabaryt"] in ("S", "M", "L"))
+then
+    $p.put("sciezka", "PRZEKIEROWANIE");
+end
+
+rule "Wyjatek - Ponowienie po pierwszej nieobecnosci"
+when
+    $p : Map(this["rodzaj"] == "PACZKA",
+             this["kod_przyczyny"] == "NIEOBECNY",
+             this["liczba_prob"] != null,
+             ((Number) this["liczba_prob"]).intValue() < 2)
+then
+    $p.put("sciezka", "PONOWIENIE");
+end
+
+rule "Wyjatek - Zwrot po przekroczeniu liczby prob"
+when
+    $p : Map(this["rodzaj"] == "PACZKA",
+             this["kod_przyczyny"] == "NIEOBECNY",
+             this["liczba_prob"] != null,
+             ((Number) this["liczba_prob"]).intValue() >= 2)
+then
+    $p.put("sciezka", "ZWROT");
+end

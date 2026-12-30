@@ -1,0 +1,160 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #ffffff;
+    color: #000000;
+    margin: 40px;
+}
+
+body.dashboard-body {
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 360px;
+    margin: 0 auto;
+    padding: 20px;
+    border: 1px solid #cccccc;
+}
+
+.container-wide {
+    max-width: 480px;
+}
+
+h1 {
+    font-size: 20px;
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+h2 {
+    font-size: 16px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #cccccc;
+}
+
+.form-group {
+    margin-bottom: 12px;
+}
+
+label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+.radio-group {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.radio-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+}
+
+input[type="text"],
+input[type="tel"],
+input[type="email"],
+input[type="number"],
+input[type="password"],
+select,
+textarea {
+    width: 100%;
+    padding: 6px;
+    border: 1px solid #999999;
+    font-size: 14px;
+    font-family: Arial, sans-serif;
+}
+
+button,
+.btn-link {
+    width: 100%;
+    padding: 8px 12px;
+    background-color: #eeeeee;
+    border: 1px solid #999999;
+    font-size: 14px;
+    color: #000000;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.top-bar button,
+.top-bar .btn-link {
+    width: auto;
+    padding: 6px 12px;
+}
+
+.inline-form {
+    margin: 0;
+}
+
+.error {
+    color: #cc0000;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.link {
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+.hidden {
+    display: none;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border: 1px solid #cccccc;
+    margin-bottom: 20px;
+}
+
+.top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.columns {
+    display: flex;
+    gap: 20px;
+}
+
+.column {
+    flex: 1;
+    border: 1px solid #cccccc;
+    padding: 16px;
+    min-height: 400px;
+}
+
+.column h2 {
+    font-size: 18px;
+    margin-top: 0;
+    padding-bottom: 8px;
+}
+
+.package-card {
+    border: 1px solid #dddddd;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}

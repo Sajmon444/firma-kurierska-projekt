@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel główny</title>
+    <link rel="stylesheet" href="/common.css">
+</head>
+<body class="dashboard-body">
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <span>Zalogowany jako: <strong id="username">...</strong></span>
+            <a id="send-package-link" href="/doreczenie/nadaj-paczke.html" class="btn-link">Nadaj paczkę</a>
+        </div>
+        <div class="top-bar-right">
+            <form action="/logout" method="post" class="inline-form">
+                <button type="submit">Wyloguj się</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="error-message" class="error"></div>
+
+    <div class="columns">
+        <div class="column">
+            <h2>Paczki nadane</h2>
+            <div id="sent-packages">Ładowanie...</div>
+        </div>
+
+        <div class="column">
+            <h2>Paczki oczekujące</h2>
+            <div id="expected-packages">Ładowanie...</div>
+        </div>
+    </div>
+
+    <script src="/common.js"></script>
+    <script>
+        fetch('/api/doreczenie/paczki')
+            .then(response => {
+                if (response.status === 401) {
+                    window.location.href = '/rejestracja/logowanie.html';
+                    return null;
+                }
+                if (!response.ok) {
+                    throw new Error('Nie udało się pobrać listy paczek (HTTP ' + response.status + ').');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data) {
+                    return;
+                }
+                document.getElementById('username').textContent = data.login || 'Użytkownik';
+                renderPackages('sent-packages', data.sent, 'Brak nadanych paczek.');
+                renderPackages('expected-packages', data.expected, 'Brak oczekujących paczek.');
+            })
+            .catch(err => {
+                document.getElementById('error-message').textContent = err.message;
+                document.getElementById('sent-packages').textContent = 'Błąd pobierania danych.';
+                document.getElementById('expected-packages').textContent = 'Błąd pobierania danych.';
+            });
+
+        function renderPackages(containerId, packages, emptyText) {
+            const container = document.getElementById(containerId);
+            if (!packages || packages.length === 0) {
+                container.textContent = emptyText;
+                return;
+            }
+
+            container.innerHTML = '';
+            packages.forEach(pkg => {
+                const item = document.createElement('div');
+                item.className = 'package-card';
+
+                const deliveryInfo = pkg.deliveryType === 'LOCKER'
+                    ? 'Paczkomat: ' + (pkg.lockerCode || '') + ', ' + (pkg.lockerCity || '')
+                    : 'Adres: ' + (pkg.street || '') + ', ' + (pkg.postalCode || '') + ' ' + (pkg.city || '');
+
+                const labelInfo = pkg.labelCode
+                    ? '<strong>Etykieta:</strong> ' + escapeHtml(pkg.labelCode) + '<br>'
+                    : '';
+
+                const regionInfo = pkg.region
+                    ? '<strong>Region:</strong> ' + escapeHtml(pkg.region) + '<br>'
+                    : '';
+
+                const routeInfo = pkg.route
+                    ? '<strong>Trasa:</strong> ' + escapeHtml(pkg.route) + '<br>'
+                    : '';
+
+                const courierInfo = pkg.assignedCourier
+                    ? '<strong>Kurier:</strong> ' + escapeHtml(pkg.assignedCourier) + ' (' + escapeHtml(pkg.subArea || '') + ', kol. ' + (pkg.deliveryOrder || '-') + ')<br>'
+                    : '';
+
+                const pickupCodeInfo = pkg.pickupCode
+                    ? '<strong>Kod odbioru:</strong> ' + escapeHtml(pkg.pickupCode) + '<br>'
+                    : '';
+
+                item.innerHTML =
+                    labelInfo +
+                    regionInfo +
+                    routeInfo +
+                    courierInfo +
+                    pickupCodeInfo +
+                    '<strong>Odbiorca:</strong> ' + escapeHtml(pkg.recipientName) + ' (' + escapeHtml(pkg.recipientPhone) + ')<br>' +
+                    '<strong>Dostawa:</strong> ' + escapeHtml(deliveryInfo) + '<br>' +
+                    '<strong>Paczka:</strong> ' + escapeHtml(pkg.packageSize) + ', ' + pkg.weight + ' kg<br>' +
+                    '<strong>Status:</strong> ' + escapeHtml(pkg.status);
+
+                container.appendChild(item);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
