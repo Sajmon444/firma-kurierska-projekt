@@ -1,16 +1,28 @@
 spring:
   application:
     name: firma-kurierska-projekt
-
   profiles:
-    active: dev # Domyślnie startuje w trybie deweloperskim (H2)
+    active: dev
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          lob:
+            non_contextual_creation: true
 
 server:
-  port: 8081
+  port: 8090
 
 camunda:
   client:
     mode: self-managed
     enabled: true
-    rest-address: http://localhost:8080
-    grpc-address: http://localhost:26500
+    auth:
+      method: none
+    grpc-address: http://195.150.230.153:26500
+    rest-address: http://195.150.230.153:8080
+  spring:
+    boot:
+      enable-auto-deployment: true

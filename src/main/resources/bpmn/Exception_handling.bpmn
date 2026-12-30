@@ -1,22 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_ExceptionHandling_v2" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.51.1" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_ExceptionHandling_v2" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.47.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
   <bpmn:collaboration id="Collaboration_Exception">
     <bpmn:participant id="Participant_Exception" name="Podproces: Obsluga nieudanego doreczenia i zwrotu (Exception Handling - Call Activity)" processRef="Process_ExceptionHandling" />
   </bpmn:collaboration>
   <bpmn:process id="Process_ExceptionHandling" isExecutable="true">
     <bpmn:laneSet id="LaneSet_Exception">
-      <bpmn:lane id="Lane_Sortownia" name="Sortownia / Magazyn">
-        <bpmn:flowNodeRef>Activity_PrzygotowanieZwrotu</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_Kurier" name="Kurier">
-        <bpmn:flowNodeRef>StartEvent_Incydent</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_RejestracjaIncydentu</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_ZdeponowanieWPunkcie</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_PodjecieNieodebranej</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_ZwiezienieMagazynLokalny</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_MergeZwrot</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_TransportSortownia</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_WydanieZwrotuNadawcy</bpmn:flowNodeRef>
+      <bpmn:lane id="Lane_Odbiorca" name="Odbiorca / Nadawca">
+        <bpmn:flowNodeRef>Event_OdebraniePaczki</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Sukces</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_PrzyjecieZwrotu</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_System" name="System informatyczny (Silnik reguł Drools i Baza Danych)">
         <bpmn:flowNodeRef>Activity_PobranieKontekstu</bpmn:flowNodeRef>
@@ -32,10 +24,18 @@
         <bpmn:flowNodeRef>Activity_RozliczenieKosztow</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_ZwrotZakonczony</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_Odbiorca" name="Odbiorca / Nadawca">
-        <bpmn:flowNodeRef>Event_OdebraniePaczki</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>EndEvent_Sukces</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_PrzyjecieZwrotu</bpmn:flowNodeRef>
+      <bpmn:lane id="Lane_Kurier" name="Kurier">
+        <bpmn:flowNodeRef>StartEvent_Incydent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_RejestracjaIncydentu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_ZdeponowanieWPunkcie</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_PodjecieNieodebranej</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_ZwiezienieMagazynLokalny</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeZwrot</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_TransportSortownia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_WydanieZwrotuNadawcy</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sortownia" name="Sortownia / Magazyn">
+        <bpmn:flowNodeRef>Activity_PrzygotowanieZwrotu</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="StartEvent_Incydent" name="Wywolanie obslugi wyjatku (wejscie: id_paczki)">
@@ -181,13 +181,6 @@
       <bpmn:incoming>Flow_14</bpmn:incoming>
       <bpmn:outgoing>Flow_15</bpmn:outgoing>
     </bpmn:manualTask>
-    <bpmn:userTask id="Activity_PrzyjecieZwrotu" name="Potwierdzenie odbioru zwrotu przez nadawce">
-      <bpmn:extensionElements>
-        <zeebe:userTask />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_15</bpmn:incoming>
-      <bpmn:outgoing>Flow_16</bpmn:outgoing>
-    </bpmn:userTask>
     <bpmn:serviceTask id="Activity_RozliczenieKosztow" name="Generowanie dokumentu rozliczenia i zamkniecie w bazie">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="rozlicz-zwrot" retries="3" />
@@ -201,6 +194,11 @@
     <bpmn:endEvent id="EndEvent_ZwrotZakonczony" name="Paczka zwrocona i rozliczona (Zwrot)">
       <bpmn:incoming>Flow_17</bpmn:incoming>
     </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DataStore_CentralDB" name="Centralna Baza Przesylek (Kontekst i Historia)" />
+    <bpmn:manualTask id="Activity_PrzyjecieZwrotu" name="Potwierdzenie odbioru zwrotu przez nadawce">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:manualTask>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Incydent" targetRef="Activity_RejestracjaIncydentu" />
     <bpmn:sequenceFlow id="Flow_DoPobrania" sourceRef="Activity_RejestracjaIncydentu" targetRef="Activity_PobranieKontekstu" />
     <bpmn:sequenceFlow id="Flow_2" sourceRef="Activity_PobranieKontekstu" targetRef="Activity_EwaluacjaRegul" />
@@ -231,7 +229,6 @@
     <bpmn:sequenceFlow id="Flow_15" sourceRef="Activity_WydanieZwrotuNadawcy" targetRef="Activity_PrzyjecieZwrotu" />
     <bpmn:sequenceFlow id="Flow_16" sourceRef="Activity_PrzyjecieZwrotu" targetRef="Activity_RozliczenieKosztow" />
     <bpmn:sequenceFlow id="Flow_17" sourceRef="Activity_RozliczenieKosztow" targetRef="EndEvent_ZwrotZakonczony" />
-    <bpmn:dataStoreReference id="DataStore_CentralDB" name="Centralna Baza Przesylek (Kontekst i Historia)" />
   </bpmn:process>
   <bpmn:message id="Message_Odebrano" name="Message_Odebrano">
     <bpmn:extensionElements>
@@ -241,288 +238,288 @@
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Exception">
       <bpmndi:BPMNShape id="Participant_Exception_di" bpmnElement="Participant_Exception" isHorizontal="true">
-        <dc:Bounds x="155" y="50" width="2120" height="760" />
+        <dc:Bounds x="155" y="70" width="2120" height="760" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Odbiorca_di" bpmnElement="Lane_Odbiorca" isHorizontal="true">
-        <dc:Bounds x="185" y="50" width="2090" height="160" />
+        <dc:Bounds x="185" y="70" width="2090" height="160" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
-        <dc:Bounds x="185" y="210" width="2090" height="240" />
+        <dc:Bounds x="185" y="230" width="2090" height="240" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Kurier_di" bpmnElement="Lane_Kurier" isHorizontal="true">
-        <dc:Bounds x="185" y="450" width="2090" height="200" />
+        <dc:Bounds x="185" y="470" width="2090" height="200" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Sortownia_di" bpmnElement="Lane_Sortownia" isHorizontal="true">
-        <dc:Bounds x="185" y="650" width="2090" height="160" />
+        <dc:Bounds x="185" y="670" width="2090" height="160" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="StartEvent_Incydent_di" bpmnElement="StartEvent_Incydent">
-        <dc:Bounds x="237" y="532" width="36" height="36" />
+        <dc:Bounds x="237" y="552" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="218" y="575" width="75" height="53" />
+          <dc:Bounds x="218" y="595" width="75" height="53" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_RejestracjaIncydentu_di" bpmnElement="Activity_RejestracjaIncydentu">
-        <dc:Bounds x="325" y="510" width="100" height="80" />
+        <dc:Bounds x="325" y="530" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_PobranieKontekstu_di" bpmnElement="Activity_PobranieKontekstu">
-        <dc:Bounds x="325" y="310" width="100" height="80" />
+        <dc:Bounds x="325" y="330" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_EwaluacjaRegul_di" bpmnElement="Activity_EwaluacjaRegul">
-        <dc:Bounds x="475" y="310" width="100" height="80" />
+        <dc:Bounds x="475" y="330" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_KwalifikacjaSciezki_di" bpmnElement="Gateway_KwalifikacjaSciezki" isMarkerVisible="true">
-        <dc:Bounds x="630" y="325" width="50" height="50" />
+        <dc:Bounds x="630" y="345" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="626" y="288" width="58" height="27" />
+          <dc:Bounds x="626" y="308" width="58" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_ZdeponowanieWPunkcie_di" bpmnElement="Activity_ZdeponowanieWPunkcie">
-        <dc:Bounds x="735" y="470" width="100" height="80" />
+        <dc:Bounds x="735" y="490" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_WysylkaPowiadomieniaPIN_di" bpmnElement="Activity_WysylkaPowiadomieniaPIN">
-        <dc:Bounds x="875" y="280" width="100" height="80" />
+        <dc:Bounds x="875" y="300" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_OczekiwanieEvent_di" bpmnElement="Gateway_OczekiwanieEvent">
-        <dc:Bounds x="1020" y="295" width="50" height="50" />
+        <dc:Bounds x="1020" y="315" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1006" y="250" width="78" height="40" />
+          <dc:Bounds x="1006" y="270" width="78" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_OdebraniePaczki_di" bpmnElement="Event_OdebraniePaczki">
-        <dc:Bounds x="1147" y="112" width="36" height="36" />
+        <dc:Bounds x="1147" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1125" y="155" width="80" height="27" />
+          <dc:Bounds x="1122" y="175" width="86" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_Sukces_di" bpmnElement="EndEvent_Sukces">
-        <dc:Bounds x="1267" y="112" width="36" height="36" />
+        <dc:Bounds x="1267" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1241" y="155" width="89" height="27" />
+          <dc:Bounds x="1241" y="175" width="89" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_TimerUplywCzasu_di" bpmnElement="Event_TimerUplywCzasu">
-        <dc:Bounds x="1147" y="302" width="36" height="36" />
+        <dc:Bounds x="1147" y="322" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1130" y="345" width="70" height="27" />
+          <dc:Bounds x="1130" y="365" width="70" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_ZleceniePodjeciaZwrotu_di" bpmnElement="Activity_ZleceniePodjeciaZwrotu">
-        <dc:Bounds x="1235" y="280" width="100" height="80" />
+        <dc:Bounds x="1235" y="300" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_PodjecieNieodebranej_di" bpmnElement="Activity_PodjecieNieodebranej">
-        <dc:Bounds x="1235" y="470" width="100" height="80" />
+        <dc:Bounds x="1235" y="490" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_ZwiezienieMagazynLokalny_di" bpmnElement="Activity_ZwiezienieMagazynLokalny">
-        <dc:Bounds x="735" y="560" width="100" height="80" />
+        <dc:Bounds x="735" y="580" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_StatusAwizoPlanowanie_di" bpmnElement="Activity_StatusAwizoPlanowanie">
-        <dc:Bounds x="875" y="370" width="100" height="80" />
+        <dc:Bounds x="875" y="390" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_Ponowienie_di" bpmnElement="EndEvent_Ponowienie">
-        <dc:Bounds x="1027" y="392" width="36" height="36" />
+        <dc:Bounds x="1027" y="412" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1007" y="435" width="76" height="40" />
+          <dc:Bounds x="1007" y="455" width="76" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_MergeZwrot_di" bpmnElement="Gateway_MergeZwrot" isMarkerVisible="true">
-        <dc:Bounds x="1390" y="485" width="50" height="50" />
+        <dc:Bounds x="1390" y="505" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1373" y="448" width="85" height="27" />
+          <dc:Bounds x="1373" y="468" width="85" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_TransportSortownia_di" bpmnElement="Activity_TransportSortownia">
-        <dc:Bounds x="1495" y="470" width="100" height="80" />
+        <dc:Bounds x="1495" y="490" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_PrzygotowanieZwrotu_di" bpmnElement="Activity_PrzygotowanieZwrotu">
-        <dc:Bounds x="1495" y="690" width="100" height="80" />
+        <dc:Bounds x="1495" y="710" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_ZmianaRelacjiLogistycznej_di" bpmnElement="Activity_ZmianaRelacjiLogistycznej">
-        <dc:Bounds x="1655" y="310" width="100" height="80" />
+        <dc:Bounds x="1655" y="330" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_WydanieZwrotuNadawcy_di" bpmnElement="Activity_WydanieZwrotuNadawcy">
-        <dc:Bounds x="1805" y="470" width="100" height="80" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_PrzyjecieZwrotu_di" bpmnElement="Activity_PrzyjecieZwrotu">
-        <dc:Bounds x="1805" y="90" width="100" height="80" />
+        <dc:Bounds x="1805" y="490" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_RozliczenieKosztow_di" bpmnElement="Activity_RozliczenieKosztow">
-        <dc:Bounds x="1965" y="310" width="100" height="80" />
+        <dc:Bounds x="1965" y="330" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_ZwrotZakonczony_di" bpmnElement="EndEvent_ZwrotZakonczony">
-        <dc:Bounds x="2127" y="332" width="36" height="36" />
+        <dc:Bounds x="2127" y="352" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2102" y="375" width="87" height="40" />
+          <dc:Bounds x="2102" y="395" width="87" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DataStore_CentralDB_di" bpmnElement="DataStore_CentralDB">
-        <dc:Bounds x="887" y="135" width="50" height="50" />
+        <dc:Bounds x="887" y="155" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="874" y="71.5" width="76" height="53" />
+          <dc:Bounds x="874" y="92" width="76" height="53" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0qjs4hx_di" bpmnElement="Activity_PrzyjecieZwrotu">
+        <dc:Bounds x="1805" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
-        <di:waypoint x="273" y="550" />
-        <di:waypoint x="325" y="550" />
+        <di:waypoint x="273" y="570" />
+        <di:waypoint x="325" y="570" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoPobrania_di" bpmnElement="Flow_DoPobrania">
-        <di:waypoint x="375" y="510" />
-        <di:waypoint x="375" y="390" />
+        <di:waypoint x="375" y="530" />
+        <di:waypoint x="375" y="410" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
-        <di:waypoint x="425" y="350" />
-        <di:waypoint x="475" y="350" />
+        <di:waypoint x="425" y="370" />
+        <di:waypoint x="475" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
-        <di:waypoint x="575" y="350" />
-        <di:waypoint x="630" y="350" />
+        <di:waypoint x="575" y="370" />
+        <di:waypoint x="630" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_SciezkaA_di" bpmnElement="Flow_SciezkaA">
-        <di:waypoint x="680" y="350" />
-        <di:waypoint x="785" y="350" />
-        <di:waypoint x="785" y="470" />
+        <di:waypoint x="680" y="370" />
+        <di:waypoint x="785" y="370" />
+        <di:waypoint x="785" y="490" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="694" y="316" width="76" height="27" />
+          <dc:Bounds x="694" y="336" width="76" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_SciezkaB_di" bpmnElement="Flow_SciezkaB">
-        <di:waypoint x="655" y="375" />
-        <di:waypoint x="655" y="600" />
-        <di:waypoint x="735" y="600" />
+        <di:waypoint x="655" y="395" />
+        <di:waypoint x="655" y="620" />
+        <di:waypoint x="735" y="620" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="664" y="566" width="57" height="27" />
+          <dc:Bounds x="664" y="586" width="57" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_SciezkaC_di" bpmnElement="Flow_SciezkaC">
-        <di:waypoint x="655" y="375" />
-        <di:waypoint x="655" y="630" />
-        <di:waypoint x="1415" y="630" />
-        <di:waypoint x="1415" y="535" />
+        <di:waypoint x="655" y="395" />
+        <di:waypoint x="655" y="650" />
+        <di:waypoint x="1415" y="650" />
+        <di:waypoint x="1415" y="555" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="996" y="608" width="84" height="14" />
+          <dc:Bounds x="996" y="628" width="84" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
-        <di:waypoint x="835" y="510" />
-        <di:waypoint x="855" y="510" />
-        <di:waypoint x="855" y="320" />
-        <di:waypoint x="875" y="320" />
+        <di:waypoint x="835" y="530" />
+        <di:waypoint x="855" y="530" />
+        <di:waypoint x="855" y="340" />
+        <di:waypoint x="875" y="340" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
-        <di:waypoint x="975" y="320" />
-        <di:waypoint x="1020" y="320" />
+        <di:waypoint x="975" y="340" />
+        <di:waypoint x="1020" y="340" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoOdbioru_di" bpmnElement="Flow_DoOdbioru">
-        <di:waypoint x="1045" y="295" />
-        <di:waypoint x="1045" y="130" />
-        <di:waypoint x="1147" y="130" />
+        <di:waypoint x="1045" y="315" />
+        <di:waypoint x="1045" y="150" />
+        <di:waypoint x="1147" y="150" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoTimera_di" bpmnElement="Flow_DoTimera">
-        <di:waypoint x="1070" y="320" />
-        <di:waypoint x="1147" y="320" />
+        <di:waypoint x="1070" y="340" />
+        <di:waypoint x="1147" y="340" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
-        <di:waypoint x="1183" y="130" />
-        <di:waypoint x="1267" y="130" />
+        <di:waypoint x="1183" y="150" />
+        <di:waypoint x="1267" y="150" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
-        <di:waypoint x="1183" y="320" />
-        <di:waypoint x="1235" y="320" />
+        <di:waypoint x="1183" y="340" />
+        <di:waypoint x="1235" y="340" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
-        <di:waypoint x="1285" y="360" />
-        <di:waypoint x="1285" y="470" />
+        <di:waypoint x="1285" y="380" />
+        <di:waypoint x="1285" y="490" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoMergeZTimera_di" bpmnElement="Flow_DoMergeZTimera">
-        <di:waypoint x="1335" y="510" />
-        <di:waypoint x="1390" y="510" />
+        <di:waypoint x="1335" y="530" />
+        <di:waypoint x="1390" y="530" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
-        <di:waypoint x="835" y="600" />
-        <di:waypoint x="925" y="600" />
-        <di:waypoint x="925" y="450" />
+        <di:waypoint x="835" y="620" />
+        <di:waypoint x="925" y="620" />
+        <di:waypoint x="925" y="470" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
-        <di:waypoint x="975" y="410" />
-        <di:waypoint x="1027" y="410" />
+        <di:waypoint x="975" y="430" />
+        <di:waypoint x="1027" y="430" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
-        <di:waypoint x="1440" y="510" />
-        <di:waypoint x="1495" y="510" />
+        <di:waypoint x="1440" y="530" />
+        <di:waypoint x="1495" y="530" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12">
-        <di:waypoint x="1545" y="550" />
-        <di:waypoint x="1545" y="690" />
+        <di:waypoint x="1545" y="570" />
+        <di:waypoint x="1545" y="710" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13">
-        <di:waypoint x="1595" y="730" />
-        <di:waypoint x="1705" y="730" />
-        <di:waypoint x="1705" y="390" />
+        <di:waypoint x="1595" y="750" />
+        <di:waypoint x="1705" y="750" />
+        <di:waypoint x="1705" y="410" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14">
-        <di:waypoint x="1755" y="350" />
-        <di:waypoint x="1855" y="350" />
-        <di:waypoint x="1855" y="470" />
+        <di:waypoint x="1755" y="370" />
+        <di:waypoint x="1855" y="370" />
+        <di:waypoint x="1855" y="490" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15">
-        <di:waypoint x="1855" y="470" />
-        <di:waypoint x="1855" y="170" />
+        <di:waypoint x="1855" y="490" />
+        <di:waypoint x="1855" y="190" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16">
-        <di:waypoint x="1905" y="130" />
-        <di:waypoint x="2015" y="130" />
-        <di:waypoint x="2015" y="310" />
+        <di:waypoint x="1905" y="150" />
+        <di:waypoint x="2015" y="150" />
+        <di:waypoint x="2015" y="330" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17">
-        <di:waypoint x="2065" y="350" />
-        <di:waypoint x="2127" y="350" />
+        <di:waypoint x="2065" y="370" />
+        <di:waypoint x="2127" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataInputAssociation_ReadDB_di" bpmnElement="DataInputAssociation_ReadDB">
-        <di:waypoint x="887" y="154" />
-        <di:waypoint x="375" y="240" />
-        <di:waypoint x="375" y="310" />
+        <di:waypoint x="887" y="174" />
+        <di:waypoint x="375" y="260" />
+        <di:waypoint x="375" y="330" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_SaveAudit_di" bpmnElement="DataOutputAssociation_SaveAudit">
-        <di:waypoint x="525" y="310" />
-        <di:waypoint x="525" y="250" />
-        <di:waypoint x="887" y="166" />
+        <di:waypoint x="525" y="330" />
+        <di:waypoint x="525" y="270" />
+        <di:waypoint x="1250" y="180" />
+        <di:waypoint x="937" y="180" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_SavePUDO_di" bpmnElement="DataOutputAssociation_SavePUDO">
-        <di:waypoint x="925" y="280" />
-        <di:waypoint x="912" y="185" />
+        <di:waypoint x="925" y="300" />
+        <di:waypoint x="912" y="205" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_SaveRetry_di" bpmnElement="DataOutputAssociation_SaveRetry">
-        <di:waypoint x="917" y="370" />
-        <di:waypoint x="917" y="185" />
+        <di:waypoint x="917" y="390" />
+        <di:waypoint x="917" y="205" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_SaveRelation_di" bpmnElement="DataOutputAssociation_SaveRelation">
-        <di:waypoint x="1705" y="310" />
-        <di:waypoint x="1705" y="240" />
-        <di:waypoint x="937" y="153" />
+        <di:waypoint x="1705" y="330" />
+        <di:waypoint x="1705" y="260" />
+        <di:waypoint x="937" y="173" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_SaveClose_di" bpmnElement="DataOutputAssociation_SaveClose">
-        <di:waypoint x="2015" y="310" />
-        <di:waypoint x="2015" y="230" />
-        <di:waypoint x="937" y="142" />
+        <di:waypoint x="2015" y="330" />
+        <di:waypoint x="2015" y="250" />
+        <di:waypoint x="937" y="162" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

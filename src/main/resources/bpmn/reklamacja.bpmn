@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_ClaimsManagement" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.51.1" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_ClaimsManagement" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.47.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
   <bpmn:collaboration id="Collaboration_Claims">
     <bpmn:participant id="Participant_Claims" name="Rozpatrywanie reklamacji (Claims Management)" processRef="Process_Claims" />
   </bpmn:collaboration>
@@ -7,11 +7,11 @@
     <bpmn:laneSet id="LaneSet_Claims">
       <bpmn:lane id="Lane_Claimant" name="Klient / Nadawca">
         <bpmn:flowNodeRef>Start_Claim</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_SubmitClaim</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_ClientReceiveApproved</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_ClientReceiveRejected</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Approved</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Rejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ClientReceiveApproved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ClientReceiveRejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitClaim</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_System" name="System informatyczny (AI, Drools i baza danych)">
         <bpmn:flowNodeRef>Task_AIClassification</bpmn:flowNodeRef>
@@ -40,14 +40,17 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_Claim" name="Otrzymano zgłoszenie reklamacyjne" />
-    <bpmn:userTask id="Task_SubmitClaim" name="Przyjęcie zgłoszenia i dokumentacji" />
     <bpmn:serviceTask id="Task_AIClassification" name="Klasyfikacja zgłoszenia przez model AI (NLP/LLM)">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="ai-claim-classification" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_AICheck" name="Czy AI jednoznacznie zaklasyfikowało?" gatewayDirection="Diverging" default="F_AI_Doubt" />
-    <bpmn:userTask id="Task_ManualInitialReview" name="Wstępna weryfikacja przez pracownika" />
+    <bpmn:userTask id="Task_ManualInitialReview" name="Wstępna weryfikacja przez pracownika">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
     <bpmn:exclusiveGateway id="Gateway_ManualInitialDecision" name="Wstępna decyzja pracownika" gatewayDirection="Diverging" default="F_InitAccept" />
     <bpmn:exclusiveGateway id="Gateway_AICategory" name="Kategoria reklamacji wg AI" gatewayDirection="Diverging" default="F_CatDelay" />
     <bpmn:serviceTask id="Task_DroolsDamage" name="Drools: weryfikacja uszkodzenia (protokół, 7 dni, wycena)">
@@ -104,8 +107,6 @@
         <zeebe:taskDefinition type="claim-notify-rejection" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
-    <bpmn:userTask id="Task_ClientReceiveApproved" name="Odebranie przez klienta decyzji o uznaniu i odszkodowaniu" />
-    <bpmn:userTask id="Task_ClientReceiveRejected" name="Odebranie przez klienta decyzji odmownej z uzasadnieniem" />
     <bpmn:endEvent id="End_Approved" name="Klient otrzymał uznanie reklamacji i wypłatę" />
     <bpmn:endEvent id="End_Rejected" name="Klient otrzymał decyzję odmowną" />
     <bpmn:sequenceFlow id="F1" sourceRef="Start_Claim" targetRef="Task_SubmitClaim" />
@@ -154,8 +155,24 @@
     <bpmn:sequenceFlow id="F_ArchiveToNotifyRej" sourceRef="Task_SaveArchiveRejected" targetRef="Task_NotifyReject" />
     <bpmn:sequenceFlow id="F_NotifyToClientRej" sourceRef="Task_NotifyReject" targetRef="Task_ClientReceiveRejected" />
     <bpmn:sequenceFlow id="F_ClientToRejEnd" sourceRef="Task_ClientReceiveRejected" targetRef="End_Rejected" />
-    <bpmn:userTask id="Task_ManualReview" name="Szczegółowa weryfikacja przez pracownika" />
+    <bpmn:userTask id="Task_ManualReview" name="Szczegółowa weryfikacja przez pracownika">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
     <bpmn:exclusiveGateway id="Gateway_ManualDecision" name="Decyzja pracownika" gatewayDirection="Diverging" default="F_ManualReject" />
+    <bpmn:manualTask id="Task_ClientReceiveApproved" name="Odebranie przez klienta decyzji o uznaniu i odszkodowaniu">
+      <bpmn:incoming>F_NotifyToClientApp</bpmn:incoming>
+      <bpmn:outgoing>F_ClientToAppEnd</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_ClientReceiveRejected" name="Odebranie przez klienta decyzji odmownej z uzasadnieniem">
+      <bpmn:incoming>F_NotifyToClientRej</bpmn:incoming>
+      <bpmn:outgoing>F_ClientToRejEnd</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_SubmitClaim" name="Przyjęcie zgłoszenia i dokumentacji">
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:manualTask>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_Claims">
     <bpmndi:BPMNPlane id="BPMNPlane_Claims" bpmnElement="Collaboration_Claims">
@@ -176,9 +193,6 @@
         <bpmndi:BPMNLabel>
           <dc:Bounds x="227" y="145" width="66" height="40" />
         </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_SubmitClaim_di" bpmnElement="Task_SubmitClaim">
-        <dc:Bounds x="320" y="80" width="150" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_AIClassification_di" bpmnElement="Task_AIClassification">
         <dc:Bounds x="510" y="280" width="160" height="80" />
@@ -258,12 +272,6 @@
       <bpmndi:BPMNShape id="Task_NotifyReject_di" bpmnElement="Task_NotifyReject">
         <dc:Bounds x="1935" y="327" width="160" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ClientReceiveApproved_di" bpmnElement="Task_ClientReceiveApproved">
-        <dc:Bounds x="2190" y="55" width="170" height="70" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ClientReceiveRejected_di" bpmnElement="Task_ClientReceiveRejected">
-        <dc:Bounds x="2190" y="145" width="170" height="70" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_Approved_di" bpmnElement="End_Approved">
         <dc:Bounds x="2412" y="72" width="36" height="36" />
         <bpmndi:BPMNLabel>
@@ -285,12 +293,21 @@
           <dc:Bounds x="1489" y="746" width="56" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1qffbjt_di" bpmnElement="Task_ClientReceiveApproved">
+        <dc:Bounds x="2190" y="55" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_05xzqq0_di" bpmnElement="Task_ClientReceiveRejected">
+        <dc:Bounds x="2190" y="145" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_13bosm2_di" bpmnElement="Task_SubmitClaim">
+        <dc:Bounds x="320" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">
         <di:waypoint x="278" y="120" />
         <di:waypoint x="320" y="120" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">
-        <di:waypoint x="470" y="120" />
+        <di:waypoint x="420" y="120" />
         <di:waypoint x="490" y="120" />
         <di:waypoint x="490" y="320" />
         <di:waypoint x="510" y="320" />
@@ -426,10 +443,10 @@
       <bpmndi:BPMNEdge id="F_ManualReject_di" bpmnElement="F_ManualReject">
         <di:waypoint x="1605" y="760" />
         <di:waypoint x="1645" y="760" />
-        <di:waypoint x="1645" y="367" />
-        <di:waypoint x="1675" y="367" />
+        <di:waypoint x="1645" y="380" />
+        <di:waypoint x="1688" y="380" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1649" y="557" width="54" height="14" />
+          <dc:Bounds x="1649" y="563" width="54" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_MergeApproveOut_di" bpmnElement="F_MergeApproveOut">
@@ -450,7 +467,7 @@
         <di:waypoint x="2190" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_ClientToAppEnd_di" bpmnElement="F_ClientToAppEnd">
-        <di:waypoint x="2360" y="90" />
+        <di:waypoint x="2290" y="90" />
         <di:waypoint x="2412" y="90" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_MergeRejectOut_di" bpmnElement="F_MergeRejectOut">
@@ -468,7 +485,7 @@
         <di:waypoint x="2190" y="180" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_ClientToRejEnd_di" bpmnElement="F_ClientToRejEnd">
-        <di:waypoint x="2360" y="180" />
+        <di:waypoint x="2290" y="180" />
         <di:waypoint x="2412" y="180" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
