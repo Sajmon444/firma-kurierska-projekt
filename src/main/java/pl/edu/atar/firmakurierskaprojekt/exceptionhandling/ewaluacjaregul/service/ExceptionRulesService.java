@@ -2,73 +2,43 @@ package pl.edu.atar.firmakurierskaprojekt.exceptionhandling.ewaluacjaregul.servi
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.kie.api.runtime.KieContainer;
+import org.kie.api.runtime.KieSession;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionEntity;
-import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionRepository;
-import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionStatus;
 
-import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 
 /**
- * Wyznacza ścieżkę obsługi wyjątku (Drools / reguły fallback) i aktualizuje status na {@code EVALUATED}.
+ * Ewaluacja reguł wyjątków doręczenia z wykorzystaniem Drools.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExceptionRulesService {
 
-    private static final Set<String> PUDO_SIZES = Set.of("S", "M", "L");
+    private final KieContainer kieContainer;
 
-    private final DeliveryExceptionRepository deliveryExceptionRepository;
-
-    @Transactional
     public String evaluatePath(Long exceptionId, Long packageId, Map<String, Object> variables) {
-        String reasonCode = Objects.toString(variables.get("kod_przyczyny"), "NIEOBECNY")
-                .trim()
-                .toUpperCase(Locale.ROOT);
-        int attempts = variables.get("liczba_prob") instanceof Number n ? n.intValue() : 1;
-        String size = Objects.toString(variables.get("gabaryt"), "M").trim().toUpperCase(Locale.ROOT);
+        Map<String, Object> facts = new LinkedHashMap<>(variables);
+        facts.putIfAbsent("rodzaj", "PACZKA");
 
-        String path = resolvePath(reasonCode, attempts, size);
-
-        DeliveryExceptionEntity entity = resolveException(exceptionId, packageId);
-        if (entity != null) {
-            if (entity.getReasonCode() == null || entity.getReasonCode().isBlank()) {
-                entity.setReasonCode(reasonCode);
-            }
-            entity.setStatus(DeliveryExceptionStatus.EVALUATED);
-            deliveryExceptionRepository.save(entity);
+        int firedRules = 0;
+        KieSession kieSession = kieContainer.newKieSession();
+        try {
+            kieSession.insert(facts);
+            firedRules = kieSession.fireAllRules();
+        } finally {
+            kieSession.dispose();
         }
 
-        log.info("Wyznaczono ścieżkę {} dla wyjątku (exceptionId={}, packageId={}, reasonCode={}, attempts={}).",
-                path, exceptionId, packageId, reasonCode, attempts);
-        return path;
-    }
+        String sciezka = facts.get("sciezka") != null
+                ? facts.get("sciezka").toString()
+                : "ZWROT";
 
-    private String resolvePath(String reasonCode, int attempts, String size) {
-        if ("PRZEKIEROWANIE".equals(reasonCode) && PUDO_SIZES.contains(size)) {
-            return "PRZEKIEROWANIE";
-        }
-        if ("NIEOBECNY".equals(reasonCode) && attempts < 2) {
-            return "PONOWIENIE";
-        }
-        return "ZWROT";
-    }
+        log.info("Ewaluacja Drools dla wyjątków (exceptionId={}, id_paczki={}): firedRules={}, kod_przyczyny={}, liczba_prob={}, sciezka={}",
+                exceptionId, packageId, firedRules, facts.get("kod_przyczyny"), facts.get("liczba_prob"), sciezka);
 
-    private DeliveryExceptionEntity resolveException(Long exceptionId, Long packageId) {
-        if (exceptionId != null) {
-            return deliveryExceptionRepository.getByIdOrThrow(exceptionId);
-        }
-        if (packageId != null) {
-            return deliveryExceptionRepository.findByPackageIdOrderByIdDesc(packageId)
-                    .stream()
-                    .findFirst()
-                    .orElse(null);
-        }
-        return null;
+        return sciezka;
     }
 }

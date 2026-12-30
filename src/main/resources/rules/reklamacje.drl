@@ -1,0 +1,46 @@
+package rules;
+
+import java.util.Map;
+
+dialect "mvel"
+
+rule "Reklamacja - Uszkodzenie (protokol, termin 7 dni, wycena)"
+when
+    $r : Map(this["rodzaj"] == "DAMAGE",
+             this["protokol"] != null,
+             this["dniOdDoreczenia"] != null,
+             this["wycena"] != null)
+then
+    int dni = ((Number) $r.get("dniOdDoreczenia")).intValue();
+    double wycena = ((Number) $r.get("wycena")).doubleValue();
+    boolean ok = Boolean.TRUE.equals($r.get("protokol")) && dni >= 0 && dni <= 7 && wycena > 0;
+    $r.put("poprawna", ok);
+    $r.put("formalRequirementsMet", ok);
+    $r.put("claimEligibleForFastTrack", ok);
+end
+
+rule "Reklamacja - Zagubienie (tracking i 30 dni)"
+when
+    $r : Map(this["rodzaj"] == "LOSS",
+             this["statusTrackingu"] != null,
+             this["dniOdNadania"] != null)
+then
+    int dni = ((Number) $r.get("dniOdNadania")).intValue();
+    boolean ok = "NIEDORECZONA".equals($r.get("statusTrackingu")) && dni >= 30;
+    $r.put("poprawna", ok);
+    $r.put("formalRequirementsMet", ok);
+    $r.put("claimEligibleForFastTrack", ok);
+end
+
+rule "Reklamacja - Opoznienie (przekroczenie gwarantowanego terminu SLA)"
+when
+    $r : Map(this["rodzaj"] == "DELAY",
+             this["gwarantowanaGodzina"] != null,
+             this["minutyPoSLA"] != null)
+then
+    int minuty = ((Number) $r.get("minutyPoSLA")).intValue();
+    boolean ok = Boolean.TRUE.equals($r.get("gwarantowanaGodzina")) && minuty > 0;
+    $r.put("poprawna", ok);
+    $r.put("formalRequirementsMet", ok);
+    $r.put("claimEligibleForFastTrack", ok);
+end
