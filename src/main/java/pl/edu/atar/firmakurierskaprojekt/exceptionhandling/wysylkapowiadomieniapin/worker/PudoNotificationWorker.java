@@ -12,7 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code awizuj-paczke}.
+ * Worker Camundy obsługujący zadanie zapisu awizacji przesyłki w punkcie PUDO oraz przypisania
+ * kodu odbioru ({@code awizuj-paczke}) w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -21,6 +22,13 @@ public class PudoNotificationWorker {
 
     private final PudoNotificationService pudoNotificationService;
 
+    /**
+     * Zapisuje przekierowanie przesyłki do punktu PUDO oraz generuje kod PIN odbioru.
+     *
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca opis stanu w zmiennej {@code status}
+     */
     @JobWorker(
             type = "awizuj-paczke",
             fetchVariables = {"exceptionId", "id_paczki"},

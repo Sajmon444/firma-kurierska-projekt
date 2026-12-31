@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Kontroler REST do rozpoczynania procesu obsługi nieudanego doręczenia ({@code Process_ExceptionHandling})
- * oraz podglądu zgłoszonych wyjątków.
- * Nie jest jeszcze podpięty do reszty aplikacji ani widoków.
+ * Kontroler REST obsługujący inicjowanie procesu obsługi nieudanego doręczenia
+ * ({@code Process_ExceptionHandling}), potwierdzanie odbioru przesyłki przekierowanej do punktu PUDO
+ * oraz odczyt zgłoszonych wyjątków pod ścieżką {@code /api/exception-handling/zgloszenia}.
  *
  * @author Szymon Pawełczek
  */
@@ -30,11 +30,11 @@ public class ExceptionHandlingStartController {
     private final ExceptionHandlingStartService exceptionHandlingStartService;
 
     /**
-     * Zapisuje zgłoszenie wyjątku i startuje proces {@code Process_ExceptionHandling}.
+     * Rejestruje zgłoszenie wyjątku doręczenia i uruchamia proces {@code Process_ExceptionHandling}.
      *
      * @param request   dane inicjujące obsługę wyjątku
-     * @param principal zalogowany użytkownik
-     * @return mapa z kluczem instancji procesu w Camundzie
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return mapa zawierająca klucz uruchomionej instancji procesu ({@code processInstanceKey})
      */
     @PostMapping
     public Map<String, Object> startExceptionHandling(
@@ -46,10 +46,10 @@ public class ExceptionHandlingStartController {
     }
 
     /**
-     * Zwraca zgłoszenia wyjątków utworzone przez zalogowanego użytkownika.
+     * Zwraca zgłoszenia wyjątków utworzone przez aktualnie zalogowanego użytkownika.
      *
-     * @param principal zalogowany użytkownik
-     * @return lista zgłoszeń
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return lista obiektów {@link ExceptionHandlingSummaryDto} posortowana od najnowszych
      */
     @GetMapping
     public List<ExceptionHandlingSummaryDto> getMyExceptions(Principal principal) {
@@ -57,13 +57,37 @@ public class ExceptionHandlingStartController {
     }
 
     /**
-     * Zwraca zgłoszenia wyjątków dla wskazanej paczki.
+     * Zwraca zgłoszenia wyjątków powiązane ze wskazaną przesyłką po zweryfikowaniu uprawnień użytkownika.
      *
-     * @param packageId identyfikator paczki
-     * @return lista zgłoszeń dla paczki
+     * @param packageId identyfikator przesyłki
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return lista zgłoszeń wyjątków dla paczki
      */
     @GetMapping("/paczka/{packageId}")
-    public List<ExceptionHandlingSummaryDto> getExceptionsByPackage(@PathVariable Long packageId) {
-        return exceptionHandlingStartService.getExceptionsForPackage(packageId);
+    public List<ExceptionHandlingSummaryDto> getExceptionsByPackage(
+            @PathVariable Long packageId,
+            Principal principal
+    ) {
+        return exceptionHandlingStartService.getExceptionsForPackage(packageId, principal.getName());
+    }
+
+    /**
+     * Potwierdza odbiór przesyłki przekierowanej do punktu PUDO po weryfikacji kodu PIN
+     * i publikuje wiadomość {@code Message_Odebrano} do aktywnej instancji procesu.
+     *
+     * @param packageId identyfikator odbieranej przesyłki
+     * @param payload   mapa żądania zawierająca klucz {@code pickupCode}
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return mapa potwierdzająca przyjęcie odbioru
+     */
+    @PostMapping("/paczka/{packageId}/odbior-w-punkcie")
+    public Map<String, Object> confirmPudoPickup(
+            @PathVariable Long packageId,
+            @RequestBody(required = false) Map<String, String> payload,
+            Principal principal
+    ) {
+        String pickupCode = payload != null ? payload.get("pickupCode") : null;
+        exceptionHandlingStartService.confirmPudoPickup(packageId, pickupCode, principal.getName());
+        return Map.of("confirmed", true);
     }
 }

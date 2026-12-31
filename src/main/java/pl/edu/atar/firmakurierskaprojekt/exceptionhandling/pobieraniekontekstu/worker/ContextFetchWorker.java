@@ -12,7 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code pobierz-kontekst}.
+ * Worker Camundy obsługujący zadanie odczytu parametrów przesyłki i historii prób doręczenia
+ * ({@code pobierz-kontekst}) w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -21,6 +22,13 @@ public class ContextFetchWorker {
 
     private final ContextFetchService contextFetchService;
 
+    /**
+     * Pobiera z bazy danych liczbę prób, gabaryt oraz opcje dodatkowe dla wskazanej przesyłki.
+     *
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca zmienne {@code liczba_prob}, {@code gabaryt} oraz {@code opcje_dodatkowe}
+     */
     @JobWorker(
             type = "pobierz-kontekst",
             fetchVariables = {"exceptionId", "id_paczki"},

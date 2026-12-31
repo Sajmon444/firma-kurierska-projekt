@@ -23,9 +23,11 @@
         <bpmn:flowNodeRef>Activity_ZmianaRelacjiLogistycznej</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_RozliczenieKosztow</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_ZwrotZakonczony</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_PotwierdzenieOdbioru</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_Kurier" name="Kurier">
         <bpmn:flowNodeRef>StartEvent_Incydent</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_CzyPodanoPrzyczyne</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_RejestracjaIncydentu</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_ZdeponowanieWPunkcie</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_PodjecieNieodebranej</bpmn:flowNodeRef>
@@ -41,15 +43,21 @@
     <bpmn:startEvent id="StartEvent_Incydent" name="Wywolanie obslugi wyjatku (wejscie: id_paczki)">
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_CzyPodanoPrzyczyne" name="Czy podano kod przyczyny?" default="Flow_DoRejestracji">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_DoRejestracji</bpmn:outgoing>
+      <bpmn:outgoing>Flow_PominRejestracje</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
     <bpmn:userTask id="Activity_RejestracjaIncydentu" name="Rejestracja kodu przyczyny niepowodzenia">
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:ioMapping>
           <zeebe:input source="=id_paczki" target="id_paczki" />
+          <zeebe:input source="=kod_przyczyny" target="kod_przyczyny" />
           <zeebe:output source="=kod_przyczyny" target="kod_przyczyny" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:incoming>Flow_DoRejestracji</bpmn:incoming>
       <bpmn:outgoing>Flow_DoPobrania</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:serviceTask id="Activity_PobranieKontekstu" name="Odczyt parametrow i historii prob z bazy">
@@ -63,6 +71,7 @@
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_DoPobrania</bpmn:incoming>
+      <bpmn:incoming>Flow_PominRejestracje</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
       <bpmn:property id="Property_DB_Read" name="__targetRef_placeholder" />
       <bpmn:dataInputAssociation id="DataInputAssociation_ReadDB">
@@ -86,7 +95,7 @@
         <bpmn:targetRef>DataStore_CentralDB</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:businessRuleTask>
-    <bpmn:exclusiveGateway id="Gateway_KwalifikacjaSciezki" name="Kwalifikacja sciezki">
+    <bpmn:exclusiveGateway id="Gateway_KwalifikacjaSciezki" name="Kwalifikacja sciezki" default="Flow_SciezkaC">
       <bpmn:incoming>Flow_3</bpmn:incoming>
       <bpmn:outgoing>Flow_SciezkaA</bpmn:outgoing>
       <bpmn:outgoing>Flow_SciezkaB</bpmn:outgoing>
@@ -116,8 +125,15 @@
       <bpmn:outgoing>Flow_6</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MessageEventDefinition_Odebrano" messageRef="Message_Odebrano" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:endEvent id="EndEvent_Sukces" name="Paczka odebrana z punktu (Sukces)">
+    <bpmn:serviceTask id="Activity_PotwierdzenieOdbioru" name="Potwierdzenie odbioru paczki w punkcie i zapis w bazie">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="potwierdz-odbior-w-punkcie" retries="3" />
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_DoSukcesu</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Sukces" name="Paczka odebrana z punktu (Sukces)">
+      <bpmn:incoming>Flow_DoSukcesu</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:intermediateCatchEvent id="Event_TimerUplywCzasu" name="Uplyw terminu (48h / 7 dni)">
       <bpmn:incoming>Flow_DoTimera</bpmn:incoming>
@@ -199,7 +215,11 @@
       <bpmn:incoming>Flow_15</bpmn:incoming>
       <bpmn:outgoing>Flow_16</bpmn:outgoing>
     </bpmn:manualTask>
-    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Incydent" targetRef="Activity_RejestracjaIncydentu" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Incydent" targetRef="Gateway_CzyPodanoPrzyczyne" />
+    <bpmn:sequenceFlow id="Flow_DoRejestracji" sourceRef="Gateway_CzyPodanoPrzyczyne" targetRef="Activity_RejestracjaIncydentu" />
+    <bpmn:sequenceFlow id="Flow_PominRejestracje" name="Kod podany" sourceRef="Gateway_CzyPodanoPrzyczyne" targetRef="Activity_PobranieKontekstu">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= kod_przyczyny != null and kod_przyczyny != ""</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_DoPobrania" sourceRef="Activity_RejestracjaIncydentu" targetRef="Activity_PobranieKontekstu" />
     <bpmn:sequenceFlow id="Flow_2" sourceRef="Activity_PobranieKontekstu" targetRef="Activity_EwaluacjaRegul" />
     <bpmn:sequenceFlow id="Flow_3" sourceRef="Activity_EwaluacjaRegul" targetRef="Gateway_KwalifikacjaSciezki" />
@@ -209,14 +229,13 @@
     <bpmn:sequenceFlow id="Flow_SciezkaB" name="Sciezka B: Ponowienie" sourceRef="Gateway_KwalifikacjaSciezki" targetRef="Activity_ZwiezienieMagazynLokalny">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=sciezka = "PONOWIENIE"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_SciezkaC" name="Sciezka C: Zwrot" sourceRef="Gateway_KwalifikacjaSciezki" targetRef="Gateway_MergeZwrot">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=sciezka = "ZWROT"</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_SciezkaC" name="Sciezka C: Zwrot" sourceRef="Gateway_KwalifikacjaSciezki" targetRef="Gateway_MergeZwrot" />
     <bpmn:sequenceFlow id="Flow_4" sourceRef="Activity_ZdeponowanieWPunkcie" targetRef="Activity_WysylkaPowiadomieniaPIN" />
     <bpmn:sequenceFlow id="Flow_5" sourceRef="Activity_WysylkaPowiadomieniaPIN" targetRef="Gateway_OczekiwanieEvent" />
     <bpmn:sequenceFlow id="Flow_DoOdbioru" sourceRef="Gateway_OczekiwanieEvent" targetRef="Event_OdebraniePaczki" />
     <bpmn:sequenceFlow id="Flow_DoTimera" sourceRef="Gateway_OczekiwanieEvent" targetRef="Event_TimerUplywCzasu" />
-    <bpmn:sequenceFlow id="Flow_6" sourceRef="Event_OdebraniePaczki" targetRef="EndEvent_Sukces" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Event_OdebraniePaczki" targetRef="Activity_PotwierdzenieOdbioru" />
+    <bpmn:sequenceFlow id="Flow_DoSukcesu" sourceRef="Activity_PotwierdzenieOdbioru" targetRef="EndEvent_Sukces" />
     <bpmn:sequenceFlow id="Flow_7" sourceRef="Event_TimerUplywCzasu" targetRef="Activity_ZleceniePodjeciaZwrotu" />
     <bpmn:sequenceFlow id="Flow_8" sourceRef="Activity_ZleceniePodjeciaZwrotu" targetRef="Activity_PodjecieNieodebranej" />
     <bpmn:sequenceFlow id="Flow_DoMergeZTimera" sourceRef="Activity_PodjecieNieodebranej" targetRef="Gateway_MergeZwrot" />
@@ -232,7 +251,7 @@
   </bpmn:process>
   <bpmn:message id="Message_Odebrano" name="Message_Odebrano">
     <bpmn:extensionElements>
-      <zeebe:subscription correlationKey="=id_paczki" />
+      <zeebe:subscription correlationKey="=string(id_paczki)" />
     </bpmn:extensionElements>
   </bpmn:message>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
@@ -301,10 +320,16 @@
           <dc:Bounds x="1122" y="175" width="86" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_CzyPodanoPrzyczyne_di" bpmnElement="Gateway_CzyPodanoPrzyczyne" isMarkerVisible="true">
+        <dc:Bounds x="285" y="545" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_PotwierdzenieOdbioru_di" bpmnElement="Activity_PotwierdzenieOdbioru">
+        <dc:Bounds x="1215" y="235" width="100" height="60" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndEvent_Sukces_di" bpmnElement="EndEvent_Sukces">
-        <dc:Bounds x="1267" y="132" width="36" height="36" />
+        <dc:Bounds x="1357" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1241" y="175" width="89" height="27" />
+          <dc:Bounds x="1331" y="175" width="89" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_TimerUplywCzasu_di" bpmnElement="Event_TimerUplywCzasu">
@@ -378,7 +403,16 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
         <di:waypoint x="273" y="570" />
-        <di:waypoint x="325" y="570" />
+        <di:waypoint x="285" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DoRejestracji_di" bpmnElement="Flow_DoRejestracji">
+        <di:waypoint x="335" y="570" />
+        <di:waypoint x="350" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PominRejestracje_di" bpmnElement="Flow_PominRejestracje">
+        <di:waypoint x="310" y="545" />
+        <di:waypoint x="310" y="370" />
+        <di:waypoint x="325" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DoPobrania_di" bpmnElement="Flow_DoPobrania">
         <di:waypoint x="375" y="530" />
@@ -438,7 +472,13 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
         <di:waypoint x="1183" y="150" />
-        <di:waypoint x="1267" y="150" />
+        <di:waypoint x="1265" y="150" />
+        <di:waypoint x="1265" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DoSukcesu_di" bpmnElement="Flow_DoSukcesu">
+        <di:waypoint x="1315" y="265" />
+        <di:waypoint x="1375" y="265" />
+        <di:waypoint x="1375" y="168" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
         <di:waypoint x="1183" y="340" />

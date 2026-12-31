@@ -142,9 +142,16 @@ class DroolsRulesTest {
                 "kod_przyczyny", "NIEOBECNY",
                 "liczba_prob", 1
         )));
+        assertEquals("PONOWIENIE", exceptionRulesService.evaluatePath(2L, 10L, Map.of(
+                "kod_przyczyny", "odbiOrca_nieobecny",
+                "liczba_prob", "1"
+        )));
         assertEquals("ZWROT", exceptionRulesService.evaluatePath(3L, 10L, Map.of(
                 "kod_przyczyny", "NIEOBECNY",
                 "liczba_prob", 2
+        )));
+        assertEquals("ZWROT", exceptionRulesService.evaluatePath(4L, 10L, Map.of(
+                "kod_przyczyny", "BRAK_DOSTEPU"
         )));
     }
 }

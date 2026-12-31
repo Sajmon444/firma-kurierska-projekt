@@ -12,7 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code zaplanuj-ponowienie}.
+ * Worker Camundy obsługujący zadanie inkrementacji liczby prób doręczenia i planowania ponowienia
+ * ({@code zaplanuj-ponowienie}) w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -21,6 +22,13 @@ public class RetrySchedulingWorker {
 
     private final RetrySchedulingService retrySchedulingService;
 
+    /**
+     * Rejestruje w bazie danych kolejną próbę doręczenia oraz status zaplanowanego ponowienia.
+     *
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca opis stanu ({@code status}) oraz zaktualizowaną liczbę prób ({@code liczba_prob})
+     */
     @JobWorker(
             type = "zaplanuj-ponowienie",
             fetchVariables = {"exceptionId", "id_paczki"},

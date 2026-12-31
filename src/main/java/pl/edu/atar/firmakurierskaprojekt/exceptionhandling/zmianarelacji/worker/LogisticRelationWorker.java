@@ -13,7 +13,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code zmien-odbiorce}.
+ * Worker Camundy obsługujący zadanie zmiany relacji logistycznej przesyłki na transport zwrotny
+ * do nadawcy ({@code zmien-odbiorce}) w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -22,6 +23,14 @@ public class LogisticRelationWorker {
 
     private final LogisticRelationService logisticRelationService;
 
+    /**
+     * Ustawia pierwotnego nadawcę przesyłki jako odbiorcę zwrotu i zapisuje zmianę w bazie danych.
+     *
+     * @param job         aktywowane zadanie z silnika Camunda 8
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca wyznaczonego odbiorcę zwrotu w zmiennej {@code odbiorca}
+     */
     @JobWorker(
             type = "zmien-odbiorce",
             fetchVariables = {"exceptionId", "id_paczki", "nadawca"},

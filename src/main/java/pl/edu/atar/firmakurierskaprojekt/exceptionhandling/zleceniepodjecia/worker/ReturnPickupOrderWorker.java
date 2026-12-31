@@ -12,7 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code zlec-podjecie}.
+ * Worker Camundy obsługujący zadanie wygenerowania zlecenia podjęcia nieodebranej przesyłki
+ * z punktu PUDO ({@code zlec-podjecie}) po upływie okna czasowego w {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -21,6 +22,12 @@ public class ReturnPickupOrderWorker {
 
     private final ReturnPickupOrderService returnPickupOrderService;
 
+    /**
+     * Tworzy zlecenie podjęcia nieodebranej przesyłki dla wskazanego identyfikatora paczki.
+     *
+     * @param packageId identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca numer zlecenia w zmiennej {@code zlecenie_podjecia}
+     */
     @JobWorker(
             type = "zlec-podjecie",
             fetchVariables = {"id_paczki"},

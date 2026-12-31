@@ -13,7 +13,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code wybierz-sciezke}.
+ * Worker Camundy obsługujący zadanie ewaluacji reguł biznesowych Drools ({@code wybierz-sciezke})
+ * wyznaczających ścieżkę postępowania w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -22,6 +23,14 @@ public class ExceptionRulesWorker {
 
     private final ExceptionRulesService exceptionRulesService;
 
+    /**
+     * Wywołuje silnik reguł Drools i zwraca wyznaczoną ścieżkę obsługi wyjątku jako zmienną procesu.
+     *
+     * @param job         aktywowane zadanie z silnika Camunda 8
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca wyznaczoną ścieżkę w zmiennej {@code sciezka}
+     */
     @JobWorker(
             type = "wybierz-sciezke",
             fetchVariables = {"exceptionId", "id_paczki", "kod_przyczyny", "liczba_prob", "gabaryt"},

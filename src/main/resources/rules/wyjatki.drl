@@ -16,7 +16,7 @@ end
 rule "Wyjatek - Ponowienie po pierwszej nieobecnosci"
 when
     $p : Map(this["rodzaj"] == "PACZKA",
-             this["kod_przyczyny"] == "NIEOBECNY",
+             this["kod_przyczyny"] in ("NIEOBECNY", "ODBIORCA_NIEOBECNY"),
              this["liczba_prob"] != null,
              ((Number) this["liczba_prob"]).intValue() < 2)
 then
@@ -26,9 +26,17 @@ end
 rule "Wyjatek - Zwrot po przekroczeniu liczby prob"
 when
     $p : Map(this["rodzaj"] == "PACZKA",
-             this["kod_przyczyny"] == "NIEOBECNY",
+             this["kod_przyczyny"] in ("NIEOBECNY", "ODBIORCA_NIEOBECNY"),
              this["liczba_prob"] != null,
              ((Number) this["liczba_prob"]).intValue() >= 2)
+then
+    $p.put("sciezka", "ZWROT");
+end
+
+rule "Wyjatek - Bezposredni zwrot do nadawcy"
+when
+    $p : Map(this["rodzaj"] == "PACZKA",
+             this["kod_przyczyny"] in ("ODMOWA", "BRAK_DOSTEPU", "ZWROT"))
 then
     $p.put("sciezka", "ZWROT");
 end

@@ -4,15 +4,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.zakonczeniedoreczenia.service.DeliveryCompletionService;
 import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionEntity;
 import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionRepository;
 import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryExceptionStatus;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Generuje dokument rozliczenia zwrotu i ustawia status wyjątku na {@code RETURNED}.
+ * Finalizuje procedurę zwrotu przesyłki do nadawcy: generuje numer dokumentu rozliczenia,
+ * oznacza zgłoszenie wyjątku jako {@link DeliveryExceptionStatus#RETURNED} oraz synchronizuje
+ * status przesyłki w tabeli {@code packages} i zwalnia obciążenie kuriera.
  */
 @Slf4j
 @Service
@@ -20,35 +23,31 @@ import java.util.Map;
 public class ReturnSettlementService {
 
     private final DeliveryExceptionRepository deliveryExceptionRepository;
+    private final DeliveryCompletionService deliveryCompletionService;
 
+    /**
+     * Rozlicza i zamyka zwrot przesyłki w bazie danych.
+     *
+     * @param exceptionId opcjonalny identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki
+     * @return mapa zawierająca końcowy opis statusu ({@code status}) oraz numer dokumentu ({@code dokument_rozliczenia})
+     * @throws IllegalArgumentException gdy zgłoszenie wyjątku lub przesyłka nie istnieje
+     */
     @Transactional
     public Map<String, Object> settleReturn(Long exceptionId, Long packageId) {
-        DeliveryExceptionEntity entity = resolveException(exceptionId, packageId);
-        if (entity != null) {
-            entity.setStatus(DeliveryExceptionStatus.RETURNED);
-            deliveryExceptionRepository.save(entity);
-        }
+        DeliveryExceptionEntity entity = deliveryExceptionRepository.resolveOrThrow(exceptionId, packageId);
+        entity.setStatus(DeliveryExceptionStatus.RETURNED);
+        deliveryExceptionRepository.save(entity);
 
-        String document = "ZW-" + packageId;
+        deliveryCompletionService.processReturn(entity.getPackageId());
+
+        String document = "ZW-" + entity.getPackageId();
         String status = "Zwrócona i rozliczona";
-        log.info("Rozliczono zwrot paczki ID: {} (dokument={}, status={}).", packageId, document, status);
+        log.info("Rozliczono zwrot paczki ID: {} (dokument={}, status={}).", entity.getPackageId(), document, status);
 
-        Map<String, Object> result = new HashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
         result.put("status", status);
         result.put("dokument_rozliczenia", document);
         return result;
-    }
-
-    private DeliveryExceptionEntity resolveException(Long exceptionId, Long packageId) {
-        if (exceptionId != null) {
-            return deliveryExceptionRepository.getByIdOrThrow(exceptionId);
-        }
-        if (packageId != null) {
-            return deliveryExceptionRepository.findByPackageIdOrderByIdDesc(packageId)
-                    .stream()
-                    .findFirst()
-                    .orElse(null);
-        }
-        return null;
     }
 }

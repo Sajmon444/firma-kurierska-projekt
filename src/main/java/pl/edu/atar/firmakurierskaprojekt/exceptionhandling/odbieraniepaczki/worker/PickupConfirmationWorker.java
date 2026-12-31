@@ -12,7 +12,9 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Worker Camundy obsługujący zadanie {@code potwierdz-odbior-w-punkcie}.
+ * Worker Camundy obsługujący zadanie finalizacji odbioru przesyłki z punktu PUDO
+ * ({@code potwierdz-odbior-w-punkcie}) po odebraniu wiadomości {@code Message_Odebrano}
+ * w podprocesie {@code Process_ExceptionHandling}.
  */
 @Slf4j
 @Component
@@ -21,6 +23,13 @@ public class PickupConfirmationWorker {
 
     private final PickupConfirmationService pickupConfirmationService;
 
+    /**
+     * Potwierdza odbiór przesyłki w punkcie PUDO i zamyka zgłoszenie wyjątku w bazie danych.
+     *
+     * @param exceptionId identyfikator zgłoszenia wyjątku
+     * @param packageId   identyfikator przesyłki ({@code id_paczki})
+     * @return mapa zawierająca końcowy opis statusu w zmiennej {@code status}
+     */
     @JobWorker(
             type = "potwierdz-odbior-w-punkcie",
             fetchVariables = {"exceptionId", "id_paczki"},

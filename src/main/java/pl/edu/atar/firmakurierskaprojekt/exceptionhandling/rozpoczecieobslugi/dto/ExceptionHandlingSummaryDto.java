@@ -5,15 +5,15 @@ import pl.edu.atar.firmakurierskaprojekt.exceptionhandling.jpa.DeliveryException
 import java.time.Instant;
 
 /**
- * Dane zgłoszenia wyjątku zwracane przez API.
+ * Obiekt DTO prezentujący podsumowanie zgłoszenia wyjątku doręczenia zwracane przez REST API.
  *
- * @param id                 ID zgłoszenia wyjątku
- * @param packageId          ID paczki
- * @param reportedByLogin    login osoby zgłaszającej wyjątek
+ * @param id                 identyfikator zgłoszenia wyjątku
+ * @param packageId          identyfikator przesyłki
+ * @param reportedByLogin    login użytkownika lub konta systemowego zgłaszającego wyjątek
  * @param reasonCode         kod przyczyny niepowodzenia (może być {@code null})
- * @param processInstanceKey klucz instancji procesu w Camundzie 8
- * @param status             status zgłoszenia
- * @param createdAt          czas utworzenia zgłoszenia
+ * @param processInstanceKey klucz instancji procesu {@code Process_ExceptionHandling} w Camundzie 8
+ * @param status             nazwa bieżącego statusu obsługi wyjątku
+ * @param createdAt          znacznik czasu utworzenia zgłoszenia
  * @author Szymon Pawełczek
  */
 public record ExceptionHandlingSummaryDto(
@@ -27,10 +27,10 @@ public record ExceptionHandlingSummaryDto(
 ) {
 
     /**
-     * Zamienia {@link DeliveryExceptionEntity} na {@link ExceptionHandlingSummaryDto}.
+     * Mapuje encję {@link DeliveryExceptionEntity} na obiekt podsumowania {@link ExceptionHandlingSummaryDto}.
      *
-     * @param entity encja zgłoszenia wyjątku
-     * @return gotowe DTO
+     * @param entity encja zgłoszenia wyjątku z bazy danych
+     * @return obiekt DTO z danymi zgłoszenia wyjątku
      */
     public static ExceptionHandlingSummaryDto from(DeliveryExceptionEntity entity) {
         return new ExceptionHandlingSummaryDto(

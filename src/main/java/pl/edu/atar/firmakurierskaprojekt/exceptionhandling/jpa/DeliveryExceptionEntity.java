@@ -19,8 +19,9 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
- * Zgłoszenie nieudanego doręczenia (wyjątku) zapisywane w tabeli {@code delivery_exceptions}.
- * Przechowuje dane inicjujące podproces {@code Process_ExceptionHandling}.
+ * Encja zgłoszenia nieudanego doręczenia (wyjątku) przechowywana w tabeli {@code delivery_exceptions},
+ * wiążąca identyfikator przesyłki, zgłaszającego, kod przyczyny niepowodzenia, klucz instancji
+ * podprocesu {@code Process_ExceptionHandling} oraz aktualny status obsługi.
  *
  * @author Szymon Pawełczek
  */
