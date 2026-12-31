@@ -8,49 +8,69 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
 import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageStatus;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.jpa.ClaimEntity;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.jpa.ClaimRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 
 /**
- * Ewaluacja reguł reklamacyjnych z wykorzystaniem Drools
- * dla kategorii {@code DAMAGE}, {@code LOSS} oraz {@code DELAY}.
+ * Ewaluuje reguły biznesowe Drools ({@code rules/reklamacje.drl}) dla zgłoszeń reklamacyjnych
+ * w kategoriach {@code DAMAGE}, {@code LOSS} oraz {@code DELAY}. Łączy zmienne procesu z danymi
+ * encji {@link ClaimEntity} i {@link PackageEntity}, a w przypadku braku kompletu faktów
+ * pozostawia {@code formalRequirementsMet = null}, kierując sprawę do weryfikacji ręcznej.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ClaimRulesService {
 
-    private static final double FAST_TRACK_MAX_VALUATION = 500.0;
+    private static final Set<String> VALID_CATEGORIES = Set.of("DAMAGE", "LOSS", "DELAY");
+    private static final Set<PackageStatus> NON_LOST_PACKAGE_STATUSES = EnumSet.of(
+            PackageStatus.REGISTERED,
+            PackageStatus.PAID,
+            PackageStatus.CANCELLED,
+            PackageStatus.DELIVERED,
+            PackageStatus.RETURNED
+    );
 
     private final KieContainer kieContainer;
     private final ClaimRepository claimRepository;
     private final PackageRepository packageRepository;
 
+    /**
+     * Przeprowadza walidację formalną oraz kwalifikację do szybkiej ścieżki (fast-track) w silniku Drools
+     * dla wskazanej kategorii reklamacji.
+     *
+     * @param expectedCategory kategoria wynikająca z obsługiwanego zadania BPMN ({@code DAMAGE}, {@code LOSS}, {@code DELAY})
+     * @param variables        mapa zmiennych procesu przekazanych do zadania
+     * @return mapa wynikowych zmiennych procesu ({@code claimCategory}, {@code poprawna},
+     *         {@code formalRequirementsMet}, {@code claimEligibleForFastTrack}, {@code ruleEvaluationSummary})
+     * @throws IllegalArgumentException gdy przekazano identyfikator {@code claimId}, który nie istnieje w bazie
+     */
     @Transactional(readOnly = true)
     public Map<String, Object> validate(String expectedCategory, Map<String, Object> variables) {
         Map<String, Object> safeVars = variables != null ? variables : Map.of();
 
         Long claimId = toLong(safeVars.get("claimId"));
-        Optional<ClaimEntity> claimOpt = claimId != null ? claimRepository.findById(claimId) : Optional.empty();
+        ClaimEntity claim = claimId != null ? claimRepository.getByIdOrThrow(claimId) : null;
 
         Long packageId = toLong(safeVars.get("packageId"));
-        if (packageId == null && claimOpt.isPresent()) {
-            packageId = claimOpt.get().getPackageId();
+        if (packageId == null && claim != null) {
+            packageId = claim.getPackageId();
         }
-        Optional<PackageEntity> packageOpt = packageId != null ? packageRepository.findById(packageId) : Optional.empty();
+        PackageEntity pkg = packageId != null ? packageRepository.findById(packageId).orElse(null) : null;
 
-        String category = resolveCategory(expectedCategory, safeVars, claimOpt.orElse(null));
+        String category = resolveCategory(expectedCategory, safeVars, claim);
+        Map<String, Object> facts = buildFacts(category, safeVars, claim, pkg);
 
-        Map<String, Object> facts = buildFacts(category, safeVars, claimOpt.orElse(null), packageOpt.orElse(null));
-
-        int firedRules = 0;
+        int firedRules;
         KieSession kieSession = kieContainer.newKieSession();
         try {
             kieSession.insert(facts);
@@ -59,31 +79,22 @@ public class ClaimRulesService {
             kieSession.dispose();
         }
 
-        boolean formalRequirementsMet;
+        Boolean formalRequirementsMet;
         boolean eligibleForFastTrack;
         String summary;
 
         if (firedRules > 0 && facts.containsKey("formalRequirementsMet")) {
-            formalRequirementsMet = boolOrDefault(facts.get("formalRequirementsMet"), false);
-
-            if (facts.containsKey("claimEligibleForFastTrack")) {
-                eligibleForFastTrack = formalRequirementsMet
-                        && boolOrDefault(facts.get("claimEligibleForFastTrack"), false);
-            } else {
-                Double valuation = toDouble(facts.get("wycena"));
-                eligibleForFastTrack = formalRequirementsMet
-                        && valuation != null
-                        && valuation > 0.0
-                        && valuation <= FAST_TRACK_MAX_VALUATION;
-            }
-
+            formalRequirementsMet = toBoolean(facts.get("formalRequirementsMet"));
+            eligibleForFastTrack = Boolean.TRUE.equals(formalRequirementsMet)
+                    && Boolean.TRUE.equals(toBoolean(facts.get("claimEligibleForFastTrack")));
             summary = String.format(
                     Locale.ROOT,
                     "Reguły Drools (%s): formalnieOK=%s, fastTrack=%s (odpalonych reguł: %d).",
                     category, formalRequirementsMet, eligibleForFastTrack, firedRules
             );
         } else {
-            formalRequirementsMet = boolOrDefault(safeVars.get("formalRequirementsMet"), false);
+            // Brak kompletu faktów -> null omija warunek F_FormalReject (= false) i trafia do Task_ManualReview
+            formalRequirementsMet = toBoolean(safeVars.get("formalRequirementsMet"));
             eligibleForFastTrack = false;
             summary = "Reguły Drools (" + category + "): brak kompletu faktów pod regułę, skierowano do weryfikacji ręcznej.";
         }
@@ -106,17 +117,19 @@ public class ClaimRulesService {
             ClaimEntity claim,
             PackageEntity pkg
     ) {
-        Map<String, Object> facts = new LinkedHashMap<>(vars);
+        Map<String, Object> facts = new LinkedHashMap<>();
         facts.put("rodzaj", category);
+
+        Double valuation = firstNonNullDouble(vars.get("wycena"), vars.get("valuation"));
+        if (valuation != null) {
+            facts.put("wycena", valuation);
+        }
 
         switch (category) {
             case "DAMAGE" -> {
                 Boolean protocol = firstNonNullBoolean(vars.get("protokol"), vars.get("hasProtocol"));
-                Long daysSinceDelivery = firstNonNullLong(
-                        vars.get("dniOdDoreczenia"),
-                        daysBetween(pkg != null ? pkg.getCreatedAt() : null, claim != null ? claim.getCreatedAt() : null)
-                );
-                Double valuation = firstNonNullDouble(vars.get("wycena"), vars.get("valuation"));
+                // shortcut: PackageEntity has no deliveredAt timestamp; without dniOdDoreczenia variable, route to manual review
+                Long daysSinceDelivery = firstNonNullLong(vars.get("dniOdDoreczenia"), vars.get("daysSinceDelivery"));
 
                 if (protocol != null) {
                     facts.put("protokol", protocol);
@@ -124,18 +137,20 @@ public class ClaimRulesService {
                 if (daysSinceDelivery != null) {
                     facts.put("dniOdDoreczenia", daysSinceDelivery);
                 }
-                if (valuation != null) {
-                    facts.put("wycena", valuation);
-                }
             }
             case "LOSS" -> {
                 String trackingStatus = stringOrNull(vars.get("statusTrackingu"));
                 if (trackingStatus == null && pkg != null && pkg.getStatus() != null) {
-                    trackingStatus = pkg.getStatus().name();
+                    trackingStatus = NON_LOST_PACKAGE_STATUSES.contains(pkg.getStatus())
+                            ? pkg.getStatus().name()
+                            : "NIEDORECZONA";
                 }
+                Instant dispatchInstant = pkg != null
+                        ? (pkg.getPlacedAt() != null ? pkg.getPlacedAt() : pkg.getCreatedAt())
+                        : null;
                 Long daysSinceDispatch = firstNonNullLong(
                         vars.get("dniOdNadania"),
-                        daysBetween(pkg != null ? pkg.getCreatedAt() : null, claim != null ? claim.getCreatedAt() : null)
+                        daysBetween(dispatchInstant, claim != null ? claim.getCreatedAt() : null)
                 );
 
                 if (trackingStatus != null) {
@@ -163,15 +178,24 @@ public class ClaimRulesService {
     }
 
     private static String resolveCategory(String expectedCategory, Map<String, Object> vars, ClaimEntity claim) {
-        String fromVars = stringOrNull(vars.get("claimCategory"));
-        if (fromVars != null && !"UNKNOWN".equalsIgnoreCase(fromVars)) {
-            return fromVars.toUpperCase(Locale.ROOT);
+        String fromVars = normalizeValidCategory(stringOrNull(vars.get("claimCategory")));
+        if (fromVars != null) {
+            return fromVars;
         }
-        if (claim != null && claim.getClaimCategory() != null && !claim.getClaimCategory().isBlank()) {
-            return claim.getClaimCategory().trim().toUpperCase(Locale.ROOT);
+        String fromEntity = claim != null ? normalizeValidCategory(stringOrNull(claim.getClaimCategory())) : null;
+        if (fromEntity != null) {
+            return fromEntity;
         }
-        String fallback = stringOrNull(expectedCategory);
-        return fallback != null ? fallback.toUpperCase(Locale.ROOT) : "DAMAGE";
+        String fallback = normalizeValidCategory(stringOrNull(expectedCategory));
+        return fallback != null ? fallback : "DAMAGE";
+    }
+
+    private static String normalizeValidCategory(String rawCategory) {
+        if (rawCategory == null) {
+            return null;
+        }
+        String upper = rawCategory.toUpperCase(Locale.ROOT);
+        return VALID_CATEGORIES.contains(upper) ? upper : null;
     }
 
     private static Long daysBetween(Instant start, Instant end) {
@@ -180,7 +204,6 @@ public class ClaimRulesService {
         }
         return Math.max(0L, Duration.between(start, end).toDays());
     }
-
 
     private static Boolean firstNonNullBoolean(Object first, Object second) {
         Boolean b1 = toBoolean(first);
@@ -220,11 +243,6 @@ public class ClaimRulesService {
             return Boolean.FALSE;
         }
         return null;
-    }
-
-    private static boolean boolOrDefault(Object value, boolean fallback) {
-        Boolean b = toBoolean(value);
-        return b != null ? b : fallback;
     }
 
     private static Long toLong(Object value) {

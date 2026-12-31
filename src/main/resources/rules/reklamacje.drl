@@ -16,7 +16,7 @@ then
     boolean ok = Boolean.TRUE.equals($r.get("protokol")) && dni >= 0 && dni <= 7 && wycena > 0;
     $r.put("poprawna", ok);
     $r.put("formalRequirementsMet", ok);
-    $r.put("claimEligibleForFastTrack", ok);
+    $r.put("claimEligibleForFastTrack", ok && wycena <= 500.0);
 end
 
 rule "Reklamacja - Zagubienie (tracking i 30 dni)"
@@ -27,9 +27,10 @@ when
 then
     int dni = ((Number) $r.get("dniOdNadania")).intValue();
     boolean ok = "NIEDORECZONA".equals($r.get("statusTrackingu")) && dni >= 30;
+    boolean wLimicie = $r.get("wycena") == null || (((Number) $r.get("wycena")).doubleValue() > 0 && ((Number) $r.get("wycena")).doubleValue() <= 500.0);
     $r.put("poprawna", ok);
     $r.put("formalRequirementsMet", ok);
-    $r.put("claimEligibleForFastTrack", ok);
+    $r.put("claimEligibleForFastTrack", ok && wLimicie);
 end
 
 rule "Reklamacja - Opoznienie (przekroczenie gwarantowanego terminu SLA)"
@@ -40,7 +41,8 @@ when
 then
     int minuty = ((Number) $r.get("minutyPoSLA")).intValue();
     boolean ok = Boolean.TRUE.equals($r.get("gwarantowanaGodzina")) && minuty > 0;
+    boolean wLimicie = $r.get("wycena") == null || (((Number) $r.get("wycena")).doubleValue() > 0 && ((Number) $r.get("wycena")).doubleValue() <= 500.0);
     $r.put("poprawna", ok);
     $r.put("formalRequirementsMet", ok);
-    $r.put("claimEligibleForFastTrack", ok);
+    $r.put("claimEligibleForFastTrack", ok && wLimicie);
 end

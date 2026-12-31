@@ -19,7 +19,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
- * Zgłoszenie reklamacyjne zapisywane w tabeli {@code claims}.
+ * Encja zgłoszenia reklamacyjnego przechowywana w tabeli {@code claims}, wiążąca reklamowaną
+ * przesyłkę, wynik klasyfikacji, klucz instancji procesu {@code Process_Claims} oraz aktualny status.
  *
  * @author Szymon Pawełczyk
  */

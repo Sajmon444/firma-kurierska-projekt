@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Kontroler REST do składania reklamacji i podglądu własnych zgłoszeń.
- * Nie jest jeszcze podpięty do reszty aplikacji ani widoków.
+ * Kontroler REST obsługujący składanie zgłoszeń reklamacyjnych oraz odczyt reklamacji
+ * należących do zalogowanego użytkownika pod ścieżką {@code /api/reklamacja/zgloszenia}.
  *
  * @author Szymon Pawełczyk
  */
@@ -28,11 +28,11 @@ public class ClaimSubmissionController {
     private final ClaimSubmissionService claimSubmissionService;
 
     /**
-     * Zapisuje reklamację i startuje proces {@code Process_Claims}.
+     * Rejestruje nowe zgłoszenie reklamacyjne i uruchamia instancję procesu {@code Process_Claims}.
      *
-     * @param request   dane reklamacji
-     * @param principal zalogowany użytkownik
-     * @return mapa z kluczem instancji procesu w Camundzie
+     * @param request   dane zgłoszenia reklamacyjnego
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return mapa zawierająca klucz uruchomionej instancji procesu ({@code processInstanceKey})
      */
     @PostMapping
     public Map<String, Object> submitClaim(
@@ -44,10 +44,10 @@ public class ClaimSubmissionController {
     }
 
     /**
-     * Zwraca reklamacje zalogowanego użytkownika.
+     * Zwraca listę reklamacji złożonych przez aktualnie zalogowanego użytkownika.
      *
-     * @param principal zalogowany użytkownik
-     * @return lista zgłoszeń
+     * @param principal aktualnie uwierzytelniony użytkownik
+     * @return lista obiektów {@link ClaimSummaryDto} posortowana od najnowszych zgłoszeń
      */
     @GetMapping
     public List<ClaimSummaryDto> getMyClaims(Principal principal) {

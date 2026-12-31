@@ -14,8 +14,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Klasyfikacja zgłoszenia reklamacyjnego (stub AI / reguły słownikowe)
- * oraz aktualizacja kategorii i pewności w encji {@link ClaimEntity}.
+ * Klasyfikuje zgłoszenie reklamacyjne do jednej z kategorii ({@code DAMAGE}, {@code LOSS},
+ * {@code DELAY} lub {@code UNKNOWN}) na podstawie słów kluczowych opisu oraz zapisuje wyznaczoną
+ * kategorię, pewność klasyfikacji i status {@link ClaimStatus#UNDER_REVIEW} w encji {@link ClaimEntity}.
  */
 @Slf4j
 @Service
@@ -26,10 +27,22 @@ public class ClaimClassificationService {
 
     private final ClaimRepository claimRepository;
 
+    /**
+     * Wyznacza kategorię reklamacji i współczynnik pewności klasyfikacji oraz aktualizuje rekord
+     * reklamacji w bazie danych.
+     *
+     * @param claimId   identyfikator reklamacji w bazie danych
+     * @param variables zmienne procesu zawierające opis zgłoszenia lub wstępnie przekazaną kategorię
+     * @return mapa zawierająca zmienne {@code claimCategory} oraz {@code aiConfidence}
+     * @throws IllegalArgumentException gdy {@code claimId} jest {@code null} lub reklamacja nie istnieje
+     */
     @Transactional
     public Map<String, Object> classify(Long claimId, Map<String, Object> variables) {
-        String existingCategory = stringOrNull(variables.get("claimCategory"));
-        Double existingConfidence = doubleOrNull(variables.get("aiConfidence"));
+        ClaimEntity claim = claimRepository.getByIdOrThrow(claimId);
+        Map<String, Object> safeVars = variables != null ? variables : Map.of();
+
+        String existingCategory = stringOrNull(safeVars.get("claimCategory"));
+        Double existingConfidence = doubleOrNull(safeVars.get("aiConfidence"));
 
         String category;
         double confidence;
@@ -39,8 +52,8 @@ public class ClaimClassificationService {
             confidence = existingConfidence != null ? existingConfidence : 0.9;
         } else {
             String description = firstNonBlank(
-                    stringOrNull(variables.get("description")),
-                    stringOrNull(variables.get("opis"))
+                    stringOrNull(safeVars.get("description")),
+                    firstNonBlank(stringOrNull(safeVars.get("opis")), claim.getDescription())
             ).toLowerCase(Locale.ROOT);
 
             boolean damage = containsAny(description, "uszkod", "zniszcz", "rozbit", "pogniecion");
@@ -63,16 +76,12 @@ public class ClaimClassificationService {
             }
         }
 
-        if (claimId != null) {
-            claimRepository.findById(claimId).ifPresent(claim -> {
-                claim.setClaimCategory(category);
-                claim.setAiConfidence(confidence);
-                if (claim.getStatus() == ClaimStatus.SUBMITTED) {
-                    claim.setStatus(ClaimStatus.UNDER_REVIEW);
-                }
-                claimRepository.save(claim);
-            });
+        claim.setClaimCategory(category);
+        claim.setAiConfidence(confidence);
+        if (claim.getStatus() == ClaimStatus.SUBMITTED) {
+            claim.setStatus(ClaimStatus.UNDER_REVIEW);
         }
+        claimRepository.save(claim);
 
         log.info("Sklasyfikowano reklamację claimId={}, category={}, confidence={}", claimId, category, confidence);
 

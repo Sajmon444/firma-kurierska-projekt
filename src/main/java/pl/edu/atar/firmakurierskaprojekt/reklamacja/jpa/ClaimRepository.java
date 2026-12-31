@@ -6,10 +6,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
- * Repozytorium JPA dla {@link ClaimEntity}.
+ * Repozytorium JPA obsługujące zapisy i zapytania dla encji {@link ClaimEntity}.
  *
  * @author Szymon Pawełczyk
  */
@@ -37,6 +38,15 @@ public interface ClaimRepository extends JpaRepository<ClaimEntity, Long> {
      * @return lista reklamacji
      */
     List<ClaimEntity> findByClaimantLoginOrderByIdDesc(String claimantLogin);
+
+    /**
+     * Sprawdza, czy dla podanej przesyłki istnieje już reklamacja w jednym ze wskazanych statusów.
+     *
+     * @param packageId identyfikator przesyłki
+     * @param statuses  zbiór sprawdzanych statusów reklamacji
+     * @return {@code true}, jeśli pasujące zgłoszenie już istnieje
+     */
+    boolean existsByPackageIdAndStatusIn(Long packageId, Collection<ClaimStatus> statuses);
 
     /**
      * Zapisuje klucz instancji procesu Camundy dla podanej reklamacji.

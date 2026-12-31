@@ -42,7 +42,7 @@
     <bpmn:startEvent id="Start_Claim" name="Otrzymano zgłoszenie reklamacyjne" />
     <bpmn:serviceTask id="Task_AIClassification" name="Klasyfikacja zgłoszenia przez model AI (NLP/LLM)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="ai-claim-classification" />
+        <zeebe:taskDefinition type="ai-claim-classification" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_AICheck" name="Czy AI jednoznacznie zaklasyfikowało?" gatewayDirection="Diverging" default="F_AI_Doubt" />
@@ -55,56 +55,56 @@
     <bpmn:exclusiveGateway id="Gateway_AICategory" name="Kategoria reklamacji wg AI" gatewayDirection="Diverging" default="F_CatDelay" />
     <bpmn:serviceTask id="Task_DroolsDamage" name="Drools: weryfikacja uszkodzenia (protokół, 7 dni, wycena)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="drools-damage-validation" />
+        <zeebe:taskDefinition type="drools-damage-validation" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_DroolsLoss" name="Drools: weryfikacja zagubienia (status trackingu, 30 dni)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="drools-loss-validation" />
+        <zeebe:taskDefinition type="drools-loss-validation" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_DroolsDelay" name="Drools: weryfikacja opóźnienia (SLA, gwarantowana godzina)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="drools-delay-validation" />
+        <zeebe:taskDefinition type="drools-delay-validation" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_DroolsMerge" name="Zbieg wyników Drools" gatewayDirection="Converging" />
     <bpmn:exclusiveGateway id="Gateway_ClaimQualification" name="Kwalifikacja reklamacji (Drools)" gatewayDirection="Diverging" default="F_ManualReview" />
     <bpmn:serviceTask id="Task_AutoApprove" name="Automatyczne uznanie reklamacji">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-auto-approve" />
+        <zeebe:taskDefinition type="claim-auto-approve" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_AutoReject" name="Automatyczne odrzucenie formalne">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-auto-reject" />
+        <zeebe:taskDefinition type="claim-auto-reject" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_MergeApprove" name="Połączenie ścieżek uznania" gatewayDirection="Converging" />
     <bpmn:exclusiveGateway id="Gateway_MergeReject" name="Połączenie ścieżek odrzucenia" gatewayDirection="Converging" />
     <bpmn:serviceTask id="Task_Payout" name="Zlecenie wypłaty odszkodowania">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-payout" />
+        <zeebe:taskDefinition type="claim-payout" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_SaveArchiveApproved" name="Zapis decyzji i archiwizacja (uznanie)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-archive" />
+        <zeebe:taskDefinition type="claim-archive" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_NotifyApproved" name="Przesłanie do klienta decyzji o uznaniu i wypłacie">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-notify-approval" />
+        <zeebe:taskDefinition type="claim-notify-approval" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_SaveArchiveRejected" name="Zapis decyzji i archiwizacja (odmowa)">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-archive" />
+        <zeebe:taskDefinition type="claim-archive" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_NotifyReject" name="Przesłanie do klienta decyzji odmownej z uzasadnieniem">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="claim-notify-rejection" />
+        <zeebe:taskDefinition type="claim-notify-rejection" retries="3" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:endEvent id="End_Approved" name="Klient otrzymał uznanie reklamacji i wypłatę" />
@@ -113,7 +113,7 @@
     <bpmn:sequenceFlow id="F2" sourceRef="Task_SubmitClaim" targetRef="Task_AIClassification" />
     <bpmn:sequenceFlow id="F3" sourceRef="Task_AIClassification" targetRef="Gateway_AICheck" />
     <bpmn:sequenceFlow id="F_AI_Certain" name="Tak (pozytywna klasyfikacja)" sourceRef="Gateway_AICheck" targetRef="Gateway_AICategory">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= aiConfidence &gt;= 0.8 and claimCategory != null</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= aiConfidence &gt;= 0.8 and (claimCategory = "DAMAGE" or claimCategory = "LOSS" or claimCategory = "DELAY")</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_AI_Doubt" name="Nie / wątpliwości" sourceRef="Gateway_AICheck" targetRef="Task_ManualInitialReview" />
     <bpmn:sequenceFlow id="F_InitReview" sourceRef="Task_ManualInitialReview" targetRef="Gateway_ManualInitialDecision" />

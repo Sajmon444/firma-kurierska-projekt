@@ -5,22 +5,28 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageEntity;
+import pl.edu.atar.firmakurierskaprojekt.doreczenie.jpa.PackageRepository;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.jpa.ClaimEntity;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.jpa.ClaimRepository;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.jpa.ClaimStatus;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.zgloszeniereklamacji.dto.ClaimSubmissionRequest;
 import pl.edu.atar.firmakurierskaprojekt.reklamacja.zgloszeniereklamacji.dto.ClaimSummaryDto;
+import pl.edu.atar.firmakurierskaprojekt.userregistration.jpa.UserRepository;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Sprawdza zgłoszenie reklamacyjne, zapisuje je w bazie i uruchamia proces {@code Process_Claims}
- * w Camundzie 8. Gdy start procesu padnie, usuwa zapisany wcześniej rekord.
+ * Waliduje zgłoszenia reklamacyjne (w tym istnienie przesyłki, uprawnienia zgłaszającego oraz brak
+ * aktywnego duplikatu), zapisuje reklamację w bazie danych i uruchamia proces {@code Process_Claims}
+ * w silniku Camunda 8 z kompensacją zapisu w przypadku awarii startu procesu.
  *
  * @author Szymon Pawełczyk
  */
@@ -29,24 +35,34 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ClaimSubmissionService {
 
-    /** ID procesu z pliku {@code bpmn/reklamacja.bpmn}. */
+    /** Identyfikator definicji procesu BPMN w pliku {@code bpmn/reklamacja.bpmn}. */
     public static final String PROCESS_ID = "Process_Claims";
 
     private static final int MAX_DESCRIPTION_LENGTH = 2000;
+    private static final Set<ClaimStatus> BLOCKING_CLAIM_STATUSES = EnumSet.of(
+            ClaimStatus.SUBMITTED,
+            ClaimStatus.UNDER_REVIEW,
+            ClaimStatus.APPROVED
+    );
 
     private final CamundaClient camundaClient;
     private final ClaimRepository claimRepository;
+    private final PackageRepository packageRepository;
+    private final UserRepository userRepository;
     private final Clock clock;
 
     /**
-     * Waliduje zgłoszenie, zapisuje reklamację w bazie i startuje instancję {@code Process_Claims}.
-     * Przy błędzie po stronie Camundy cofa zapis.
+     * Weryfikuje dane wejściowe oraz uprawnienia użytkownika do reklamowanej paczki, zapisuje
+     * encję {@link ClaimEntity} i uruchamia instancję procesu {@code Process_Claims}.
+     * W przypadku niepowodzenia uruchomienia procesu usuwa utworzony rekord z bazy danych.
      *
-     * @param claimantLogin login zgłaszającego
-     * @param request       dane reklamacji
-     * @return klucz instancji procesu w Camundzie 8
-     * @throws IllegalArgumentException gdy login lub dane reklamacji są błędne
-     * @throws IllegalStateException    gdy nie uda się wystartować procesu w Camundzie
+     * @param claimantLogin login użytkownika składającego reklamację (nadawcy lub odbiorcy paczki)
+     * @param request       dane zgłoszenia reklamacyjnego
+     * @return klucz uruchomionej instancji procesu w Camundzie 8
+     * @throws IllegalArgumentException gdy dane wejściowe są niepoprawne, paczka nie istnieje
+     *                                  lub użytkownik nie jest jej nadawcą ani odbiorcą
+     * @throws IllegalStateException    gdy dla paczki istnieje już aktywna lub uznana reklamacja
+     *                                  albo uruchomienie procesu w Camundzie zakończy się błędem
      */
     public long startClaimProcess(String claimantLogin, ClaimSubmissionRequest request) {
         if (claimantLogin == null || claimantLogin.isBlank()) {
@@ -65,8 +81,16 @@ public class ClaimSubmissionService {
             throw new IllegalArgumentException("Opis reklamacji nie może przekraczać 2000 znaków.");
         }
 
+        PackageEntity pkg = packageRepository.getByIdOrThrow(request.packageId());
+        if (!isAuthorizedForPackage(pkg, normalizedClaimant)) {
+            throw new IllegalArgumentException("Brak uprawnień do złożenia reklamacji dla tej przesyłki.");
+        }
+        if (claimRepository.existsByPackageIdAndStatusIn(pkg.getId(), BLOCKING_CLAIM_STATUSES)) {
+            throw new IllegalStateException("Dla tej przesyłki istnieje już aktywna lub uznana reklamacja.");
+        }
+
         ClaimEntity claimEntity = ClaimEntity.builder()
-                .packageId(request.packageId())
+                .packageId(pkg.getId())
                 .claimantLogin(normalizedClaimant)
                 .description(description)
                 .status(ClaimStatus.SUBMITTED)
@@ -103,10 +127,10 @@ public class ClaimSubmissionService {
     }
 
     /**
-     * Zwraca reklamacje podanego użytkownika.
+     * Zwraca listę reklamacji złożonych przez wskazanego użytkownika, posortowaną malejąco po ID.
      *
      * @param claimantLogin login użytkownika
-     * @return lista reklamacji albo pusta lista dla pustego loginu
+     * @return lista podsumowań reklamacji lub pusta lista dla pustego loginu
      */
     @Transactional(readOnly = true)
     public List<ClaimSummaryDto> getClaimsForUser(String claimantLogin) {
@@ -116,6 +140,18 @@ public class ClaimSubmissionService {
         return claimRepository.findByClaimantLoginOrderByIdDesc(claimantLogin.trim()).stream()
                 .map(ClaimSummaryDto::from)
                 .toList();
+    }
+
+    private boolean isAuthorizedForPackage(PackageEntity pkg, String login) {
+        if (login.equals(pkg.getSenderLogin())) {
+            return true;
+        }
+        if (pkg.getRecipientPhone() == null || pkg.getRecipientPhone().isBlank()) {
+            return false;
+        }
+        return userRepository.findByLogin(login)
+                .map(user -> pkg.getRecipientPhone().equals(user.getPhone()))
+                .orElse(false);
     }
 
     private static String requireNonBlank(String value, String message) {

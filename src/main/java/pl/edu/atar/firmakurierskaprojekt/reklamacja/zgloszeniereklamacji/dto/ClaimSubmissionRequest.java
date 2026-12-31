@@ -1,10 +1,10 @@
 package pl.edu.atar.firmakurierskaprojekt.reklamacja.zgloszeniereklamacji.dto;
 
 /**
- * Dane wejściowe do złożenia reklamacji.
+ * Obiekt żądania REST zawierający dane wymagane do złożenia reklamacji przesyłki.
  *
- * @param packageId   ID reklamowanej paczki
- * @param description opis problemu i uzasadnienie
+ * @param packageId   identyfikator reklamowanej paczki
+ * @param description opis problemu i uzasadnienie roszczenia
  * @author Szymon Pawełczyk
  */
 public record ClaimSubmissionRequest(
